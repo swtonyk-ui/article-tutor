@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org">
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/1fr 360px;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;background:#fff;word-break:keep-all}
 header{grid-column:1/3;display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid #ccc;flex-wrap:wrap}
@@ -19,15 +19,26 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #big{border:0;padding:0;background:none;max-width:96vw;max-height:96vh}#big::backdrop{background:#000d}#big img{display:block;max-width:96vw;max-height:96vh;background:#fff;cursor:zoom-out}
 #stage{grid-column:1;grid-row:2}#back{grid-column:1;grid-row:2;align-self:start;justify-self:end;margin:8px 22px;z-index:5;width:32px;height:32px;min-height:0;padding:0;border-radius:50%}#back[hidden]{display:none}
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
-#auto{padding:7px 14px;border-bottom:1px solid #ccc;font-size:14px;cursor:pointer}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
+#auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-@media (max-width:760px){body{height:100dvh;grid-template:auto minmax(0,1fr) minmax(0,38%)/minmax(0,1fr);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header{grid-column:1;padding:8px 10px;flex-wrap:nowrap}header>img{display:none}select{max-width:110px;font-size:16px}
-#tabs{flex:1;min-width:0;white-space:nowrap;max-height:none}#talk{padding:8px 12px;flex:none}button{min-height:40px}#stage{padding:10px 12px}#stage img{max-height:none}#stage table{font-size:14px}
-aside{border-left:0;border-top:1px solid #ccc}#status{padding:6px 12px}#log{padding:8px 12px}input{font-size:16px}#now.on{display:block;background:#111;color:#fff}}
+#grip{display:none}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+@media (max-width:760px){
+body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
+button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
+header{grid-column:1;padding:8px 10px 6px;gap:6px;flex-wrap:wrap}header>img,#add{display:none}#pick{flex:1;min-width:0;max-width:none;height:44px}#more{flex:none}#talk{flex:none;margin-left:0;padding:8px 14px}
+#tabs{order:5;flex:0 0 100%;display:flex;gap:6px;overflow-x:auto;white-space:nowrap;max-height:none;scrollbar-width:none;padding-bottom:2px}#tabs::-webkit-scrollbar{display:none}#tabs button{flex:none;min-height:38px;padding:4px 12px}
+#stage{padding:12px 16px calc(96px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}#stage img{max-height:none}#stage table{font-size:14px;display:block;overflow-x:auto}
+.en{font-size:17px}.easy p,.flow p{font-size:17px;line-height:1.75}h2{font-size:19px;overflow-wrap:anywhere}.sheet{margin-top:6px}
+#back{position:fixed;top:calc(env(safe-area-inset-top) + 110px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
+aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;border-top:1px solid #ccc;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0002;padding-bottom:env(safe-area-inset-bottom);max-height:calc(100dvh - 60px)}
+#grip{display:block;width:100%;border:0;background:none;min-height:0;padding:9px 0 3px}#grip span{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:auto}
+#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.zoom{overflow-x:auto;margin:0 -16px}.zoom .sheet{max-width:none}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
+#status{padding:4px 14px;border:0;font-size:13px;color:#555}form{border-top:0;padding:6px 10px 8px}#now.on{display:block;background:#111;color:#fff}
+#big img{max-width:100vw;max-height:100dvh}}
 </style>
 <header><img src="logo.svg" alt="" width="34" height="34"><select id="pick" aria-label="논문 고르기"></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,application/pdf" multiple hidden><button id="more">설정</button><span id="tabs"></span><button id="talk">대화 시작</button></header>
 <main id="stage" tabindex="0"></main><button id="back" aria-label="닫기" title="닫기" hidden>✕</button><dialog id="big"></dialog>
-<aside><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
+<aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
 <script>
 // 맥의 서버(server.py) 없이 열리면 단독 모드(아이폰, 윈도우): 키와 논문을 이 기기 안에만 저장하고 Gemini에 직접 연결한다.
@@ -132,15 +143,18 @@ function render(id, row) {
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); st.replaceChildren(sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || []), zoom = el('div', 'zoom'); if (big) { sheet.style.width = '230%'; zoom.append(sheet); } im.onclick = () => phone.matches && enlarge(im.src);
+    st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
-      const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = L.find(l => Math.abs(l[1] - y) < .01 && RegExp(`^\\s*(fig(ure|\\.)?|table)\\s*${k.replace(/\D/g, '')}(?!\\d)`, 'i').test(l[4])), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
+      const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
       b.className = 'ask'; b.style.left = (l ? l[0] : .05) * 100 + '%'; b.style.top = y * 100 + '%'; sheet.append(b);
     }
     // 그림은 보통 설명글 위, 표는 제목 아래에 있다. 그 자리가 보이게 바로 내린다.
-    const go = () => st.scrollTop = a ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6) : 0; im.complete ? go() : im.onload = go;
+    const hit = text && sec && [...text.children].find(p => p.ys.some(y => Math.abs(y - a[1]) < .004));
+    if (big) { const cap = captionLine(P.lines?.[n - 1] || [], tabId, a[1]); im.addEventListener('load', () => zoom.scrollLeft = Math.max(0, (cap ? cap[0] : 0) * sheet.offsetWidth - 12)); if (im.complete) setTimeout(() => zoom.scrollLeft = Math.max(0, (cap ? cap[0] : 0) * sheet.offsetWidth - 12)); }
+    const go = () => st.scrollTop = hit ? hit.offsetTop - st.offsetTop - 8 : a ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6) : 0; im.complete ? go() : im.onload = go;
     mark(sec ? tabId : id); view = id;
-    const nav = el('div', 'easy'); if (n > 1) nav.append(button('← 이전 쪽', () => show('p' + (n - 1), 0, true)), ' '); if (n < P.pages) nav.append(button('다음 쪽 →', () => show('p' + (n + 1), 0, true))); st.append(nav);
+    const nav = el('div', 'pagebar'); if (n > 1) nav.append(button('← 이전 쪽', () => show('p' + (n - 1), 0, true)), ' '); if (n < P.pages) nav.append(button('다음 쪽 →', () => show('p' + (n + 1), 0, true))); st.append(nav);
     return true;
   }
   if (id in P.sections) {
@@ -267,6 +281,7 @@ function setup() {
   note.textContent = SOLO ? (localStorage.geminiKey ? '저장된 키가 있습니다. 새 키를 넣으면 바뀝니다.' : '') : '새 키를 넣으면 지금 키와 바뀝니다.';
   row.onsubmit = async e => { e.preventDefault(); const v = k.value.trim(); if (!v) return; note.textContent = '키를 확인하는 중…'; try { await saveKey(v); k.value = ''; note.textContent = '키를 저장했습니다.'; } catch (x) { note.textContent = '저장하지 못했습니다: ' + x.message; } };
   row.style.cssText = 'border:0;padding:0'; row.append(k, save); d.append(el('h2', 0, 'Gemini API 키'), row, note, get, el('p', 'kind', SOLO ? '키는 이 기기의 브라우저 안에만 저장되고 Google에만 보냅니다. 공용 컴퓨터에서는 넣지 마세요.' : '키는 이 맥의 API키.txt에만 저장됩니다.'));
+  d.append(el('h2', 0, '보기'), $('auto'));
   if (SOLO && localStorage.geminiKey) d.append(button('이 기기에서 키 지우기', () => { localStorage.removeItem('geminiKey'); setup(); }));
   if (SOLO) {
     const f = el('input'), add = el('button', 'on', '논문 고르기'), said = el('p'); f.type = 'file'; f.multiple = true; f.accept = '.pdf,.json,application/pdf,application/json'; f.hidden = true; add.onclick = () => f.click();
@@ -316,6 +331,24 @@ async function commons(query) {
   return { images: found.map(p => ({ title: p.title.replace(/^File:|\.\w+$/g, ''), page: p.imageinfo[0].descriptionurl, full: p.imageinfo[0].thumburl, thumb: p.imageinfo[0].thumburl, host: 'commons.wikimedia.org' })) };
 }
 // 쪽 그림 위에 투명한 글자를 얹어 드래그할 수 있게 한다.
+// 그림이나 표 설명글의 첫 줄(번호까지 맞는 것)
+const captionLine = (L, k, y) => L.find(l => Math.abs(l[1] - y) < .01 && RegExp(`^\\s*(fig(ure|\\.)?|table)\\s*${k.replace(/\D/g, '')}(?!\\d)`, 'i').test(l[4]));
+// 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
+function flow(lines) {
+  const L = []; let cur = null;  // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다
+  for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
+  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !((l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
+  const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
+  const d = el('div', 'flow src'); let p = null;
+  rows.forEach((l, i) => {
+    const prev = rows[i - 1], head = l[4].length < 60 && !/[.,;:]$/.test(l[4]) && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
+    const fresh = !p || head || p.head || prev[2] - prev[0] < width * .8 || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02;
+    if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.head = head; d.append(p); p.textContent = l[4]; }
+    else p.textContent = /[a-z]-$/.test(p.textContent) && /^[a-z]/.test(l[4]) ? p.textContent.slice(0, -1) + l[4] : p.textContent + ' ' + l[4];
+    p.ys.push(l[1]);
+  });
+  return d;
+}
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
   const fit = () => { const W = sheet.clientWidth, H = sheet.querySelector('img').clientHeight; if (!H) return;
@@ -351,7 +384,7 @@ async function explain() {
 }
 async function openTip(text, around, look, under = false) {
   if (under && tip) tip.id = ''; else hideTip();
-  const t = tip = el('div'), out = el('p', 0, '설명하는 중…'); t.id = 'tip'; t.className = 'tip'; t.setAttribute('role', 'status'); t.append(el('b', 0, text), out); t.append(button('✕', () => t.remove())); t.lastChild.className = 'x'; t.lastChild.setAttribute('aria-label', '닫기'); moved = false; $('log').append(t); toTop(t);
+  const t = tip = el('div'), out = el('p', 0, '설명하는 중…'); t.id = 'tip'; t.className = 'tip'; t.setAttribute('role', 'status'); t.append(el('b', 0, text), out); t.append(button('✕', () => { t.remove(); if (!$('log').children.length) sheetUp(false); })); t.lastChild.className = 'x'; t.lastChild.setAttribute('aria-label', '닫기'); moved = false; $('log').append(t); sheetUp(true); toTop(t);
   try {
     const j = !look && asked.get(under + text) || await (look ? explainImage(look, around) : explainText(text.slice(0, 1500), around, under && document.querySelectorAll('.tip').length - 1)); if (!look) asked.set(under + text, j); if (!t.isConnected) return;
     out.textContent = j.text; toTop(t);
@@ -375,13 +408,19 @@ const figure = (im, id) => withAsk(im, im, id.replace('fig', 'Fig '), P.figs[id]
 addEventListener('pointerdown', e => { if (e.target.closest?.('button,input,a,summary,#big')) return; down = true; picked = ''; });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { down = false; if (!e.target.closest?.('button,input,a,summary,#big')) { clearTimeout(pickTimer); pickTimer = setTimeout(explain, 60); } });
 // 아이폰은 손잡이를 끌어 고르므로 선택이 멈춘 뒤에 설명한다.
-document.addEventListener('selectionchange', () => { clearTimeout(pickTimer); if (!down) pickTimer = setTimeout(explain, 500); });
+document.addEventListener('selectionchange', () => { clearTimeout(pickTimer); if (!down) pickTimer = setTimeout(explain, phone.matches ? 800 : 500); });
 addEventListener('keydown', e => e.key === 'Escape' && !$('big').open && (tip ? hideTip() : goBack()));
 const post = async (u, b) => { const r = await fetch(u, { method: 'POST', body: JSON.stringify(b || {}) }), j = await r.json(); if (!r.ok) throw Error(j.error); return j; };
 // 오른쪽 칸은 스크롤 하나다. 새 질문이나 설명을 맨 위에 맞추고, 사용자가 직접 움직인 뒤에는 건드리지 않는다.
 let moved = false; for (const k of ['wheel', 'touchmove', 'pointerdown']) $('log').addEventListener(k, () => moved = true, { passive: true });
+const phone = matchMedia('(max-width:760px)'), sheetUp = open => document.body.classList.toggle('open', open);
+$('grip').onclick = () => sheetUp(!document.body.classList.contains('open'));
+$('stage').addEventListener('click', e => { if (phone.matches && !getSelection().toString() && !e.target.closest('button,a,summary,input,img,.ask')) sheetUp(false); });
+$('text').addEventListener('focus', () => phone.matches && sheetUp(true));
+// 아이폰은 키보드가 화면을 줄이지 않으므로 입력줄을 키보드 위로 올린다
+visualViewport?.addEventListener('resize', () => { const v = visualViewport, gap = innerHeight - v.height - v.offsetTop; document.querySelector('aside').style.bottom = phone.matches && gap > 0 ? gap + 'px' : ''; });
 const toTop = x => { if (!moved && x.isConnected) $('log').scrollTop += x.getBoundingClientRect().top - $('log').getBoundingClientRect().top - 8; }, toEnd = () => { if (!moved) $('log').scrollTop = 1e9; };
-const toLog = x => { $('log').append(x); toEnd(); return x; }, logPhoto = (q, at = $('log'), then = toEnd) => at.append(photo(q, null, then));
+const toLog = x => { $('log').append(x); sheetUp(true); toEnd(); return x; }, logPhoto = (q, at = $('log'), then = toEnd) => at.append(photo(q, null, then));
 // 모델을 기다리지 않고, 내 말에 "그림 3", "표 2"가 들리면 바로 띄운다.
 function quickShow(t) {
   const n = { 일: 1, 이: 2, 삼: 3, 사: 4, one: 1, two: 2, three: 3, four: 4 };
@@ -392,7 +431,7 @@ function quickShow(t) {
 }
 const status = t => $('status').textContent = t;
 function say(who, text) {
-  if (!bubble[who]) { bubble[who] = el('p', who); $('log').append(bubble[who]); if (who === 'me') moved = false; }
+  if (!bubble[who]) { bubble[who] = el('p', who); $('log').append(bubble[who]); if (who === 'me') moved = false; sheetUp(true); }
   bubble[who].textContent += text; toEnd();
 }
 
@@ -498,7 +537,7 @@ addEventListener('keyup', e => { if (e.code === 'Space' && live && e.target.id !
 let talk = [];
 async function chat(t) {
   const line = (who, x) => { const p = el('p', who, x); $('log').append(p); return p; }, mine = P;
-  moved = false; const asking = line('me', t), up = () => toTop(asking); const out = line('ai', '생각하는 중…'), under = el('div'), shown = quickShow(t); $('log').append(under); up();
+  moved = false; sheetUp(true); const asking = line('me', t), up = () => toTop(asking); const out = line('ai', '생각하는 중…'), under = el('div'), shown = quickShow(t); $('log').append(under); up();
   try {
     const a = await gemini(FAST, STYLE + `아래 논문에 대한 질문에 답한다. 답부터 쓰고 1~4문장으로 끝낸다. 문장은 반드시 "-습니다"로 끝낸다. 논문에 없는 내용은 "논문에는 없고 일반적인 지식으로는"이라고 밝힌다. s093, p3 같은 번호는 글에 쓰지 않는다.
 show: 논문의 그림이나 표, 특정 대목을 보여 달라고 하거나 그 그림이나 표 자체를 물을 때만 띄울 id(${P.pages ? 'intro, ' + Object.keys(P.sections).concat(Object.keys(P.alias)).join(', ') + ', p1~p' + P.pages : 'intro, ' + Object.keys(P.sections).join(', ') + ', fig1a, fig1b, fig2, fig3, table1~table4, s093 같은 문장 번호'}). 없으면 빈 문자열.
