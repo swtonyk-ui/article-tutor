@@ -21,7 +21,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
 #auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-#grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}.thumbs figure{margin:0}.thumbs .crop{height:150px;width:auto;max-width:100%;border:1px solid #ddd}.thumbs .ask{display:none}.thumbs figcaption{font-size:13px;color:#555}.flow .capt{font-size:.85em;color:#333}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+#grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}.thumbs figure{margin:0}.thumbs .crop{height:150px;width:auto;max-width:100%;border:1px solid #ddd}.thumbs .ask{display:none}.thumbs figcaption{font-size:13px;color:#555}.flow .capt{font-size:.8em;line-height:1.6;color:#333;background:#f1f1ee;border-left:3px solid #8a8a84;padding:8px 14px;margin:0}.flow .capt .en{font-size:1em}.flow .capt .ko{color:#666;font-size:.92em}.flow .capt:has(+ :not(.capt)),.flow .capt:last-child{margin-bottom:22px}.inpic{margin-bottom:0!important}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
 @media (max-width:760px){
 body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
@@ -438,7 +438,7 @@ function takeCaps(d) {
   const caps = {}; let cur = null;
   for (const p of [...d.children]) { const m = /^Fig(?:ure)?s?\.?\s*(\d+)/.exec(T(p));
     if (m) { cur = caps['fig' + m[1]] ? [] : caps['fig' + m[1]] = []; cur.push(T(p)); p.remove(); }
-    else if (cur && p.cap) { cur.push(T(p)); p.remove(); } else cur = null; }
+    else if (cur && p.cap) { if (CAP.test(T(p))) cur.push(T(p)); else cur[cur.length - 1] = glue(cur.at(-1), T(p)); p.remove(); } else cur = null; }
   return caps;
 }
 // 그림은 본문에서 처음 언급한 문단 바로 뒤에 둔다. 언급이 없으면 그 그림이 있는 쪽 끝에 둔다.
@@ -454,7 +454,7 @@ function places() {
   placed.set(P, { at, caps }); return placed.get(P);
 }
 function pageView(n, pics) {
-  const d = pageText(n); if (!d) return d; takeCaps(d); const { at, caps } = places();
+  const d = pageText(n); if (!d) return d; takeCaps(d); for (const p of d.children) if (p.cap || CAP.test(T(p))) p.classList.add('capt'); const { at, caps } = places();
   for (const [k, [pg, i]] of Object.entries(at).filter(([k, v]) => v[0] === n && P.alias[k]).sort((a, b) => b[0].localeCompare(a[0], 0, { numeric: true }))) {
     const box = el('div', 'inpic'); box.ys = box.xs = [];
     if (pics) box.append(pic(k));
@@ -469,8 +469,9 @@ function pageView(n, pics) {
   return d;
 }
 function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
-  const L = joined(lines);
-  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !((l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
+  // 단 순서로 읽는다: 왼쪽 단 위→아래, 그다음 단. PDF 안의 글 순서가 단 순서와 다른 논문이 있다.
+  const col = l => Math.floor(l[0] * 3 + .1), L = joined(lines).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
+  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .065 || (l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
@@ -485,9 +486,9 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
   const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
   ps.forEach((p, i) => { const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
     if (first && META.test(t) || first && t === cite || /^([A-H]\s*){1,4}$|^[A-Z]$|^\d{1,2}$/.test(t) || first && name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))) || p.meta === 0) { p.remove(); if (/^Keywords/i.test(t) && /,$/.test(t) && ps[i + 1]) ps[i + 1].meta = 0; }
-    else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, ''); });
+    else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, '').replace(/\s*\(Fig(ure)?s?\.?\s*\d+ continues? on (the )?next page\)\s*/gi, ' ').trim(); });
   // 그림 설명글과 그 뒤 조각: '('로 시작하거나, 앞 설명글이 문장 중간에서 끊겼는데 소문자로 이어지는 문단
-  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || /^[a-z]/.test(t) && open(prev))); prev = p; } }
+  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250))); prev = p; } }
   // 단이 바뀌거나 그림 설명글이 끼어 끊긴 문장은 다음 본문 문단과 잇는다
   for (const p of [...d.children]) { let q; while (p.parentNode && body(p) && open(p) && (q = nextBody(p)) && (/^[a-z]/.test(T(q)) || /-$/.test(T(p)))) { p.textContent = glue(T(p), T(q)); p.ys.push(...q.ys); p.xs.push(...q.xs); q.remove(); } }
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
@@ -495,7 +496,7 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
     const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
     for (let i = 1; i < parts.length; i += 2) { const q = el('p', 'part'); q.ys = p.ys; q.xs = p.xs; q.append(el('b', 0, parts[i].trim()), ' ', parts[i + 1].trim()); out.push(q); }
     p.replaceWith(...out); }
-  const bs = [...d.children].filter(body); d.lead = bs[0] && /^[a-z]/.test(T(bs[0])) ? bs[0] : null; d.open = bs.at(-1) && open(bs.at(-1)) ? bs.at(-1) : null;
+  const bs = [...d.children].filter(body); d.lead = bs.find(p => /^[a-z]/.test(T(p))) || null; d.open = bs.at(-1) && open(bs.at(-1)) ? bs.at(-1) : null;
   return d;
 }
 // 한 줄 원문, 한 줄 한글. 번역은 쪽마다 한 번 받아 기기에 남기고, 다음 쪽은 미리 받아 둔다.
