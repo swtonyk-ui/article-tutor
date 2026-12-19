@@ -21,7 +21,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
 #auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-#grip{display:none}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+#grip{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
 @media (max-width:760px){
 body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
@@ -151,7 +151,7 @@ function render(id, row) {
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || [], Object.values(P.sections).filter(s => s[0] === id)), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && flow(P.lines?.[n - 1] || [], Object.values(P.sections).filter(s => s[0] === id)), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
     st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
       const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
