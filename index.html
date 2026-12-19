@@ -393,6 +393,7 @@ function cropped(page, L, k, y) {
   if (/^table/.test(k)) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
+const META = /^(AJR\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|Received\b|Accepted\b|Keywords\b|\d?(All|Both|Each) authors?\b|\d?Department of\b|Address correspondence|Supported by|Presented at|Downloaded from|For personal use only|This article is available|(Pictorial Essay|Review Article|Original (Research|Article)|Case Report|(Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Vascular and Interventional|Women's) Imaging|Neuroradiology)$)/i;
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
 // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
 function joined(lines) {
@@ -406,13 +407,18 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
-    const start = starts.some(s => Math.abs(s[1] - l[1]) < .003 && !(Math.abs(s[2] - l[0]) > .05)), prev = rows[i - 1], head = start && l[4].length < 45 && !/[.,;]$/.test(l[4]) || l[4].length < 60 && !/[.,;:]$/.test(l[4]) && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
+    const start = starts.some(s => Math.abs(s[1] - l[1]) < .003 && !(Math.abs(s[2] - l[0]) > .05)), prev = rows[i - 1], head = start && l[4].length < 45 && !/[.,;]$/.test(l[4]) || l[4].length < 60 && !/[.,;:]$/.test(l[4]) && !/^[a-z]/.test(l[4]) && !/^[a-z(]/.test(rows[i + 1]?.[4] || '') && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
     const more = p?.head && p.start && !start && l[4].length < 45 && l[1] - prev[3] < high * .9 && (/\([^)]*$|\b(and|of|with|the|in|for|to|or)$/i.test(p.textContent.trim()) || /^(\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or)( (\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or))*$/.test(l[4].trim()));  // 두 줄로 꺾인 단락 제목
     const fresh = !more && (!p || head || start || p.head || prev[2] - prev[0] < width * .8 && !/^[a-z]/.test(l[4]) || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02);
     if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.xs = []; p.head = head; p.start = start; d.append(p); p.textContent = l[4]; }
     else p.textContent = /[a-z]-$/.test(p.textContent) && /^[a-z]/.test(l[4]) ? p.textContent.slice(0, -1) + l[4] : p.textContent + ' ' + l[4];
     p.ys.push(l[1]); p.xs.push(l[0]);
   });
+  // 저널 표기, DOI, 접수일, 저자와 소속, 키워드, 그림 패널 글자(A, B, AB)처럼 본문이 아닌 것은 뺀다
+  const first = lines === P.lines?.[0], ps = [...d.children], T = p => p.textContent.trim(), cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
+  ps.forEach((p, i) => { const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
+    if (first && META.test(t) || first && t === cite || /^([A-H]\s*){1,4}$|^[A-Z]$|^\d{1,2}$/.test(t) || first && name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))) || p.meta === 0) { p.remove(); if (/^Keywords/i.test(t) && /,$/.test(t) && ps[i + 1]) ps[i + 1].meta = 0; }
+    else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, ''); });
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
   for (const p of [...d.children]) { if (p.head) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
     const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
