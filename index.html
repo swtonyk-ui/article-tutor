@@ -21,7 +21,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
 #auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-#grip{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+#grip{display:none}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
 @media (max-width:760px){
 body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
@@ -152,7 +152,7 @@ function render(id, row) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
     const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && flow(P.lines?.[n - 1] || [], Object.values(P.sections).filter(s => s[0] === id)), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
-    st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
+    if (text) bilingual(text, n); st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
       const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
       b.className = 'ask'; b.style.left = (l ? l[0] : .05) * 100 + '%'; b.style.top = y * 100 + '%'; sheet.append(b);
@@ -419,6 +419,26 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
     for (let i = 1; i < parts.length; i += 2) { const q = el('p', 'part'); q.ys = p.ys; q.xs = p.xs; q.append(el('b', 0, parts[i].trim()), ' ', parts[i + 1].trim()); out.push(q); }
     p.replaceWith(...out); }
   return d;
+}
+// 한 줄 원문, 한 줄 한글. 번역은 쪽마다 한 번 받아 기기에 남기고, 다음 쪽은 미리 받아 둔다.
+const SENT = /(?<!\b(?:Figs?|al|vs|e\.g|i\.e|Dr|No|St|ca|approx|[A-Z]))(?<=[.?!][)"”\]]?)\s+(?=[A-Z(\["“])/, koWait = new Map();
+const sents = d => [...d.children].filter(p => !p.head).flatMap(p => p.textContent.split(SENT).filter(x => x.trim()));
+function koPage(n) {
+  const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = flow(P.lines?.[n - 1] || []);
+  const need = d ? sents(d).filter(x => !(x in have)) : [];
+  if (!need.length) return Promise.resolve(have);
+  if (!koWait.has(key)) koWait.set(key, gemini(EXACT, `아래 JSON 배열은 영상의학 논문 문장들이다. 순서대로 한 문장씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 읽는 사람은 영상의학과 전공의다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n` + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
+    .then(g => { need.forEach((x, i) => have[x] = g.ko[i] || ''); try { localStorage[key] = JSON.stringify(have); } catch {} return have; }).finally(() => koWait.delete(key)));
+  return koWait.get(key);
+}
+function bilingual(d, n) {
+  const fill = have => { if (!d.isConnected) return; const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
+    for (const p of [...d.children]) { if (p.head || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
+      p.replaceChildren(...p.textContent.split(SENT).filter(x => x.trim()).flatMap((x, i) => { const en = el('span', 'en');
+        if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
+        return [en, el('span', 'ko', have[x] || '')]; })); }
+    if (top) st.scrollTop += top.getBoundingClientRect().top - was; };
+  koPage(n).then(fill, e => d.isConnected && d.prepend(el('p', 0, '한글 번역을 받지 못했습니다: ' + e.message))).then(() => n < P.pages && koPage(n + 1)).catch(() => {});
 }
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
