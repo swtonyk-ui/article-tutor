@@ -123,7 +123,7 @@ function findSections() {
     const pages = (P.lines || []).map(joined), whole = norm(start || name);
     for (const hit of [t => t === whole, t => t.length >= Math.min(12, w.length) && whole.startsWith(t), t => t.startsWith(w)])
       for (let i = 0; i < pages.length && !(k in out); i++) { const l = pages[i].find(l => hit(norm(l[4]))); if (l) { out[k] = ['p' + (i + 1), l[1], l[0]]; P.secLabel[k] = name.trim().replace(/\s*\(.*$/, ''); } } }
-  const where = x => Array.isArray(x) ? +x[0].slice(1) * 10 + Math.floor((x[2] || 0) * 3) * 2 + x[1] : x;  // 쪽, 단(왼쪽부터, 세 단까지), 높이 순서
+  const where = x => Array.isArray(x) ? +x[0].slice(1) * 10 + Math.floor((x[2] || 0) * 3 + .1) * 2 + x[1] : x;  // 쪽, 단(왼쪽부터, 세 단까지), 높이 순서
   return Object.fromEntries(Object.entries(out).sort((a, b) => where(a[1]) - where(b[1])));
 }
 const original = s => { const d = el('div', 'src'); d.append(...s.map(sentence)); return d; };
@@ -200,13 +200,13 @@ function needKey() { if (!localStorage.geminiKey) { setup(); throw Error('먼저
 const TERMS = `견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_joint c|관절연골 articular_cartilage v|관절낭 joint_capsule l|관절면 articular_surface v|신뢰구간 confidence_interval l|재탈구 redislocation c|탈구 dislocation c|장폐색 bowel_obstruction c|소장 폐쇄 small_bowel_obstruction c|위절제술 gastrectomy v|좌하복부 left_lower_quadrant v|우하복부 right_lower_quadrant v|좌상복부 left_upper_quadrant v|우상복부 right_upper_quadrant v|단순 복부 방사선 사진 abdominal_radiograph v|단순 복부 촬영 abdominal_radiograph v|복부 단순 촬영 abdominal_radiograph v|소장 small_bowel l|대장 large_bowel l|유착 adhesion c|병변 lesion c|종괴 mass v|음영 결손 filling_defect v|저음영 low_attenuation c|고에코 hyperechoic c|저에코 hypoechoic c|무에코 anechoic c|후방음향그림자 posterior_acoustic_shadow v|후방 음향 그림자 posterior_acoustic_shadow v|후방 음영 posterior_acoustic_shadow v|음향 그림자 acoustic_shadow v|내강 lumen c|위장관 gastrointestinal_tract v|고음영 high_attenuation c|골절 fracture v|연골 cartilage v|인대 ligament v|상완골 humerus v|견갑골 scapula v|대퇴골 femur v|경골 tibia v|횡단면 axial_plane c|관상면 coronal_plane c|시상면 sagittal_plane c|석회화 calcification c|부종 edema v|괴사 necrosis v|협착 stenosis v|폐색 obstruction c|폐쇄 obstruction c`
   .split('|').map(x => /^(.+) (\S+) ([vcl])$/.exec(x)).map(([, ko, en, end]) => [RegExp(`(?<![가-힣])${ko}(?:(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])|(?=에|의|도|만|부|이나|이며|이고|입니다|[^가-힣]|$))`, 'g'), en.replace(/_/g, ' '), end]);
 const english = s => TERMS.reduce((t, [re, en, end]) => t.replace(re, (_, j) => { const pair = ['은는', '이가', '을를', '과와'].find(p => j && p.includes(j)); return en + (!j ? '' : pair ? pair[end === 'v' ? 1 : 0] : end === 'c' ? '으로' : '로'); }), s);
-async function gemini(model, prompt, schema, images = []) {
+async function gemini(model, prompt, schema, images = [], asIs = false) {
   // 맥 없이: 조금씩 받는다(생각 요약도 받아 연결이 쉬지 않게). 아이폰 Safari는 1분 넘게 조용한 연결을 끊는다.
   const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse` : '/gemini/' + model, { method: 'POST',
     headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
   if (!r.ok) throw Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`);
   const parts = SOLO ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) : (await r.json()).candidates[0].content.parts;
-  return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' ? english(v) : v);
+  return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
 }
 const explainText = (text, around, deeper) => deeper ? gemini(EXACT, STYLE + `학생이 앞의 설명을 읽고도 이해하지 못해 그 안의 말을 다시 골랐다(${deeper}번째로 다시 고름). 고른 말 하나만 설명한다. 논문 내용이나 앞 설명을 요약하지 않는다.
 앞 설명에 나온 문장과 표현을 다시 쓰지 않는다. 학생이 아는 기초 사실에서 시작해 한 단계씩 이어 가서 고른 말에 도달한다(예: 초음파 영상의 밝기가 무엇을 뜻하는지 → 그 원리 → 그래서 이 소견이 생긴다). 한 문장에는 한 가지 사실만 쓴다.
@@ -311,10 +311,21 @@ async function exportPaper() {
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...P, imgs })], { type: 'application/json' })); a.download = $('pick').value + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
   status('다운로드 폴더에 저장했습니다. 다른 기기로 보내 설정의 "논문 넣기"에서 여세요.');
 }
+// 스캔본처럼 글자가 없는 쪽: Gemini가 쪽 사진에서 글줄과 그 위치를 읽는다. server.py의 ocr()와 같은 요청.
+const FIGLINE = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(])/i;
+const OCR = '이 논문 쪽 사진의 글자를 줄마다 원문 그대로 옮긴다. 번역하거나 고치지 않는다. 읽는 순서대로: 단이 나뉘어 있으면 왼쪽 단을 위에서 아래로 다 읽은 뒤 다음 단. box_2d는 그 줄을 감싸는 [ymin, xmin, ymax, xmax]이고 쪽 전체가 0~1000이다. 그림 속 화살표 표시나 A, B 같은 글자와 쪽 가장자리에 세로로 쓰인 글(다운로드 안내 등)은 빼고, 제목, 본문, 그림과 표의 설명글, 표 칸의 글자, 쪽 머리글과 쪽 번호는 넣는다.';
+async function ocrPage(img, again = true) {
+  const g = await gemini(FAST, OCR, OBJ({ lines: ARR(OBJ({ text: STR, box_2d: ARR({ type: 'NUMBER' }) })) }), [img], true).catch(e => { if (!again) throw e; return { lines: [] }; });
+  if (g.lines.length < 3 && again) return ocrPage(img, false);  // 가끔 빈 답이 온다: 한 번 더
+  const lines = g.lines.filter(l => l.box_2d?.length === 4 && l.text.trim() && l.box_2d[2] - l.box_2d[0] < (l.box_2d[3] - l.box_2d[1]) * 1.5)  // 세로 글은 뺀다
+    .map(({ text, box_2d: [y0, x0, y1, x1] }) => [x0 / 1000, y0 / 1000, x1 / 1000, y1 / 1000, text + '\n'])
+    .sort((a, b) => Math.floor(a[0] * 3 + .1) - Math.floor(b[0] * 3 + .1) || a[1] - b[1]);  // 단(세 단까지)마다 위에서 아래로. ponytail: 단을 가로지르는 넓은 글은 왼쪽 단에 붙는다
+  return { lines, text: lines.map(l => l[4]).join('') };
+}
 // server.py의 convert와 같은 결과를 만든다.
 async function readPdf(file, say) {
   const lib = await import('./pdfjs/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href;
-  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, n = doc.numPages, imgs = {}, alias = {}, lines = [], texts = [];
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, n = doc.numPages, imgs = {}, alias = {}, lines = [], texts = [], scans = [];
   for (let i = 1; i <= n; i++) {
     say(`${file.name} 읽는 중… ${i}/${n}쪽`);
     const page = await doc.getPage(i), v = page.getViewport({ scale: 1240 / page.getViewport({ scale: 1 }).width }), c = el('canvas'); c.width = v.width; c.height = v.height;
@@ -325,11 +336,15 @@ async function readPdf(file, say) {
       if (!line) top = y;
       if (t.str.trim() && Math.abs(m[1]) < .01) L.push([m[4] / v.width, y, (m[4] + t.width * v.scale) / v.width, y + h * 1.15 / v.height, t.str + (t.hasEOL ? '\n' : '')]);
       text += t.str; line += t.str;
-      if (t.hasEOL) { const g = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–]|$|[A-Z(])/i.exec(line); if (g) alias[(/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]] ??= [`p${i}`, top]; text += '\n'; line = ''; }
+      if (t.hasEOL) { const g = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(])/i.exec(line); if (g) alias[(/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]] ??= [`p${i}`, top]; text += '\n'; line = ''; }
     }
+    if (text.trim().length < 100) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; for (const l of r.lines) { const g = FIGLINE.exec(l[4]); if (g) { const k = (/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]; if (!alias[k] || +alias[k][0].slice(1) > at + 1) alias[k] = [`p${at + 1}`, l[1]]; } } }); }  // 먼저 끝난 쪽이 아니라 앞 쪽의 설명글
     lines.push(L); texts.push(text);
   }
-  const full = texts.join('\n'); if (full.trim().length < 200 * n) throw Error('글자를 읽을 수 없는 스캔본입니다');
+  for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${k}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
+  const num = k => (k[0] === 't' ? 1e3 : 0) + parseInt(k.replace(/\D/g, ''));
+  for (const [k, v] of Object.entries(alias).sort((a, b) => num(a[0]) - num(b[0]))) { delete alias[k]; alias[k] = v; }  // Fig 1, 2, 3… 순서로
+  const full = texts.join('\n'); if (full.trim().length < 50 * n) throw Error('글자를 읽을 수 없습니다');
   const count = {}; for (const w of full.match(/\b(?:[A-Z]{2,6}|[A-Z][a-z]+-[A-Z][a-z]+|[a-z]{9,})\b/g) || []) count[w] = (count[w] || 0) + 1;
   return { title: file.name.replace(/\.pdf$/i, '').normalize('NFC'), pages: n, alias, lines, imgs, vocab: Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 90),
     context: ('# 논문 원문\n' + texts.map((t, i) => `\n## p${i + 1}\n${t}`).join('\n')).slice(0, 240000) + '\n\n# 그림과 표가 있는 쪽\n' + Object.entries(alias).map(([k, a]) => `${k}=${a[0]}`).join(', ') };
@@ -346,33 +361,36 @@ const captionLine = (L, k, y) => L.find(l => Math.abs(l[1] - y) < .01 && RegExp(
 // 휴대폰 Fig, Table 탭: 그 쪽에서 그림(표) 자리만 잘라 화면 폭에 맞춘다.
 // 단(column)의 폭은 설명글 줄에서, 위 끝은 그 위의 긴 본문 줄에서, 표는 아래로 줄 간격이 벌어지는 곳까지.
 // ponytail: 글줄 위치로 어림한다. 단을 넘는 그림이나 표 속 큰 빈칸은 잘릴 수 있다.
-function figBox(L, k, y) {
+function figBox(L, k, y) {  // L은 joined()로 이은 글줄
   const cap = captionLine(L, k, y) || [.05, y, .95, y + .02], rows = L.filter(l => l[4].trim().length > 1).sort((a, b) => a[1] - b[1]), blk = [cap];
   for (const l of rows) if (l[1] > blk.at(-1)[1] && l[1] - blk.at(-1)[3] < .012 && Math.abs(l[0] - cap[0]) < .03) blk.push(l);
   const x0 = cap[0] - .012, x1 = Math.max(...blk.map(l => l[2])) + .012, over = l => l[0] < x1 && l[2] > x0;
   if (/^table/.test(k)) { let end = blk.at(-1)[3]; for (const l of rows) if (over(l) && l[1] > end && l[1] - end < .025) end = Math.max(end, l[3]); return [x0, cap[1] - .008, x1, end + .008]; }
-  const long = l => l[4].trim().length >= 25, end = blk.at(-1)[3];
-  // 설명글이 그림 오른쪽에 붙은 경우: 그 왼쪽 같은 높이에 본문이 없다
-  if (cap[0] > .3 && !rows.some(l => long(l) && l[2] < cap[0] && l[3] > cap[1] && l[1] < end)) {
-    return [.04, cap[1], cap[0] - .015, -1];
+  const long = l => l[4].trim().length >= 25, end = blk.at(-1)[3], words = blk.map(l => l[4].trim()).join(' ').replace(/(\w)- (\w)/g, '$1$2');
+  // 설명글이 그림 옆에 붙은 경우: 좁은 설명글 왼쪽이나 오른쪽, 같은 높이에 본문 없이 넓은 빈 곳(그림)이 있다
+  if (x1 - x0 < .4) {
+    const band = l => long(l) && l[3] > cap[1] && l[1] < end;
+    const left = Math.max(.04, ...rows.filter(l => band(l) && l[2] < cap[0]).map(l => l[2] + .01)), right = Math.min(.96, ...rows.filter(l => band(l) && l[0] > x1).map(l => l[0] - .01));
+    if (cap[0] - left > .25) return Object.assign([left, cap[1], cap[0] - .015, -1], { words });
+    if (right - x1 > .25) return Object.assign([x1 + .003, cap[1], right, -1], { words });
   }
   const above = rows.filter(l => over(l) && l[3] < cap[1] - .003 && long(l)).map(l => l[3]);
-  return [x0, above.length ? Math.max(...above) + .004 : .04, x1, end + .008];
+  return Object.assign([x0, above.length ? Math.max(...above) + .004 : .04, x1, cap[1] - .004], { words });  // 그림만. 설명글은 글로 밑에
 }
 // 옆 설명글 그림의 위아래 끝: 설명글 높이에서 위(step -1)나 아래로 가며 그림 쪽이 하얀 줄이 나오는 곳
-function whiteBelow(page, x0, x1, y, step = 1) {
+function whiteBelow(page, x0, x1, y, step = 1, want = true) {  // want=false면 그림(어두운 줄)이 처음 나오는 곳
   const W = page.naturalWidth, H = page.naturalHeight, c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(page, 0, 0);
   const a = Math.round(x0 * W), w = Math.round((x1 - x0) * W);
-  for (let r = Math.round(y * H); r < H * .95 && r > H * .04; r += step) { const d = g.getImageData(a, r, w, 1).data; let dark = false; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) { dark = true; break; } if (!dark) return r / H + .004 * step; }
+  for (let r = Math.round(y * H); r < H * .95 && r > H * .04; r += step) { const d = g.getImageData(a, r, w, 1).data; let dark = false; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) { dark = true; break; } if (dark !== want) return r / H + (want ? .004 * step : 0); }
   return step > 0 ? .95 : .04;
 }
 function cropped(page, L, k, y) {
-  const b = figBox(L, k, y), side = b[3] < 0, name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
-  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); b[1] = whiteBelow(page, b[0], b[2], cap[1], -1); b[3] = whiteBelow(page, b[0], b[2], cap[1]); } pic.src = cut(page, b[0] * W, b[1] * H, (b[2] - b[0]) * W, (b[3] - b[1]) * H, 2400); };
+  L = joined(L); const b = figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
+  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } pic.src = cut(page, b[0] * W, b[1] * H, (b[2] - b[0]) * W, (b[3] - b[1]) * H, 2400); };
   page.complete && page.naturalWidth ? draw() : page.addEventListener('load', draw);
   pic.alt = name; pic.onclick = () => enlarge(pic.src);
-  const cap = captionLine(L, k, y), words = L.filter(l => cap && l[1] >= cap[1] - .003 && l[1] < cap[1] + .25 && Math.abs(l[0] - cap[0]) < .03).map(l => l[4]).join(' ').replace(/(\w)- (\w)/g, '$1$2'), d = withAsk(pic, pic, name, words);
-  if (!side) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
+  const words = b.words || '', d = withAsk(pic, pic, name, words);
+  if (/^table/.test(k)) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
