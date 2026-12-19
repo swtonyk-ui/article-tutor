@@ -113,9 +113,17 @@ const tableOf = (id, row) => { const tb = el('table'); P.tables[id].rows.forEach
 // Abstract, Results 같은 구역의 위치. PDF는 제목 줄을 찾아서, 손으로 만든 논문은 소제목에서 얻는다.
 const SECTIONS = { abstract: /^abstract$/, introduction: /^(introduction|background)$/, methods: /^((materials?|patients?|subjects?)( and |, )+)*methods$/, results: /^results$/, 'results and discussion': /^results and discussion$/, discussion: /^discussion$/, limitations: /^limitations$/, conclusion: /^(conclusions?|summary)$/, references: /^references$/ };
 function findSections() {
-  const out = {}, put = (t, at) => { const n = t.replace(/^\s*[\dIVX]+[.)]?\s+/, '').replace(/[.:\s]+$/, '').trim().toLowerCase(); for (const k in SECTIONS) if (SECTIONS[k].test(n)) out[k] = at; };  // 초록 안의 RESULTS 같은 소제목보다 뒤에 나오는 본문 것을 쓴다
-  P.pages ? (P.lines || []).forEach((L, i) => L.forEach(l => put(l[4], ['p' + (i + 1), l[1]]))) : P.blocks.forEach((b, i) => b.h && put(b.h, i));
-  const where = x => Array.isArray(x) ? +x[0].slice(1) * 10 + x[1] : x;
+  const out = {}, put = (t, at) => { if (/\w[.:]\s*$/.test(t)) return;  // 초록 안의 OBJECTIVE. 같은 글머리는 단락이 아니다
+    const n = t.replace(/^\s*[\dIVX]+[.)]?\s+/, '').replace(/[.:\s]+$/, '').trim().toLowerCase(); for (const k in SECTIONS) if (SECTIONS[k].test(n)) out[k] = at; };  // 초록 안의 RESULTS 같은 소제목보다 뒤에 나오는 본문 것을 쓴다
+  P.pages ? (P.lines || []).forEach((L, i) => L.forEach(l => put(l[4], ['p' + (i + 1), l[1], l[0]]))) : P.blocks.forEach((b, i) => b.h && put(b.h, i));
+  // 흔한 이름(Methods 등)이 없는 논문은 소개를 만들 때 Gemini가 고른 단락 제목(P.heads)으로 나눈다
+  const norm = t => t.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g, ''); P.secLabel = {};
+  if (P.pages) for (const { name, start } of (P.heads || []).filter(x => x?.name)) { const k = name.trim().toLowerCase(), w = norm(start || name).slice(0, 30); if (!w || k in out || Object.keys(SECTIONS).some(s => SECTIONS[s].test(k) && s in out) || /^(p\d+|intro|paper|(fig|table)\d+\w?)$/.test(k)) continue;
+    // 제목과 똑같은 줄, 두 줄로 꺾인 제목의 첫 줄, 그 글로 시작하는 본문 줄 순서로 찾는다(본문 속 같은 말보다 제목 줄이 맞다)
+    const pages = (P.lines || []).map(joined), whole = norm(start || name);
+    for (const hit of [t => t === whole, t => t.length >= Math.min(12, w.length) && whole.startsWith(t), t => t.startsWith(w)])
+      for (let i = 0; i < pages.length && !(k in out); i++) { const l = pages[i].find(l => hit(norm(l[4]))); if (l) { out[k] = ['p' + (i + 1), l[1], l[0]]; P.secLabel[k] = name.trim().replace(/\s*\(.*$/, ''); } } }
+  const where = x => Array.isArray(x) ? +x[0].slice(1) * 10 + Math.floor((x[2] || 0) * 3) * 2 + x[1] : x;  // 쪽, 단(왼쪽부터, 세 단까지), 높이 순서
   return Object.fromEntries(Object.entries(out).sort((a, b) => where(a[1]) - where(b[1])));
 }
 const original = s => { const d = el('div', 'src'); d.append(...s.map(sentence)); return d; };
@@ -138,19 +146,19 @@ function render(id, row) {
     if (!P.intro) return false;
     const end = el('div', 'easy'), go = el('button', 'on', '논문 읽기 시작 →'); go.onclick = () => show(P.pages ? 'p1' : 'paper', 0, true);
     const pos = JSON.parse(localStorage['pos:' + P.title] || 'null'); if (pos) end.append(button(`이어서 읽기 (${pos.name})`, () => { show(pos.id, 0, true); const at = () => $('stage').scrollTop = pos.top; at(); $('stage').querySelector('img.page')?.addEventListener('load', at); }), ' ');
-    end.append(go); st.replaceChildren(el('h2', 'sec', P.title), ...P.intro.map(easy), end); st.scrollTop = 0; mark('intro'); view = ''; return true;
+    end.append(go); if (P.pages) end.append(' ', button('소개·단락 다시 만들기', () => guide(localStorage.paper))); st.replaceChildren(el('h2', 'sec', P.title), ...P.intro.map(easy), end); st.scrollTop = 0; mark('intro'); view = ''; return true;
   }
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || []), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || [], Object.values(P.sections).filter(s => s[0] === id)), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
     st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
       const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
       b.className = 'ask'; b.style.left = (l ? l[0] : .05) * 100 + '%'; b.style.top = y * 100 + '%'; sheet.append(b);
     }
     // 그림은 보통 설명글 위, 표는 제목 아래에 있다. 그 자리가 보이게 바로 내린다.
-    const hit = text && sec && [...text.children].find(p => p.ys.some(y => Math.abs(y - a[1]) < .004));
+    const hit = text && sec && [...text.children].find(p => p.ys.some((y, i) => Math.abs(y - a[1]) < .004 && !(Math.abs(p.xs[i] - a[2]) > .05)));
     const go = () => st.scrollTop = big ? 0 : hit ? hit.offsetTop - st.offsetTop - 8 : a ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6) : 0; im.complete ? go() : im.onload = go;
     mark(sec ? tabId : id); view = id;
     const nav = el('div', 'pagebar'); if (n > 1) nav.append(button('← 이전 쪽', () => show('p' + (n - 1), 0, true)), ' '); if (n < P.pages) nav.append(button('다음 쪽 →', () => show('p' + (n + 1), 0, true))); st.append(nav);
@@ -221,10 +229,11 @@ async function makeGuide(p) {
   const g = await gemini(SMART, STYLE + `아래 논문의 안내서를 JSON으로 쓴다.
 intro: 논문을 읽기 전에 보는 소개 페이지. h(소제목)는 차례대로 "요약", "왜 이 연구를 했나", "핵심 개념", "방법", "주요 결과", "저자들의 해석", "비판적으로 볼 점". 논문 종류에 안 맞는 소제목은 알맞게 바꾼다. p는 문단 목록(각 1~3문장, 소제목마다 1~3개). "핵심 개념"에만 terms로 이 논문을 읽는 데 꼭 필요한 개념 2~4개를 쓴다. 어울리는 그림이 있으면 fig에 ${figs.join(', ') || '빈 문자열'} 중 하나를 쓰고 없으면 빈 문자열.
 pages: 정확히 ${p.pages}개, 쪽 순서대로. p는 그 쪽의 핵심을 쓴 1~2문단(각 1~3문장). terms는 모르면 그 쪽을 이해할 수 없는 전문 개념만 0~1개. 대부분 비워 둔다.
+heads: 본문의 큰 단락을 나오는 순서대로 4~15개. name은 탭에 쓸 짧은 영어 이름(원문에 제목이 있으면 그 제목 그대로, 없으면 Introduction처럼 내용에 맞게 지은 1~4단어). start는 그 단락이 시작되는 곳의 원문 글자 그대로: 제목이 있으면 제목, 제목 없이 시작하는 단락이면 첫 문장의 첫 5~8단어. Introduction, Methods 같은 표준 제목이 없는 종설이나 증례 논문은 주제별 큰 단락으로 나눈다. 그림 설명글, 표 제목, 쪽 머리글, 초록과 초록 안의 소제목, References는 넣지 않는다.
 terms의 t는 용어, d는 1~2문장의 설명, q는 참고 사진을 찾을 짧은 영어 의학 검색어(사진이 도움 되지 않으면 빈 문자열).
 
-${p.context}`, OBJ({ intro: ARR(OBJ({ h: STR, p: ARR(STR), terms, fig: STR }, ['h', 'p'])), pages: ARR(OBJ({ p: ARR(STR), terms }, ['p'])) }));
-  return { intro: g.intro, easy: g.pages };
+${p.context}`, OBJ({ intro: ARR(OBJ({ h: STR, p: ARR(STR), terms, fig: STR }, ['h', 'p'])), pages: ARR(OBJ({ p: ARR(STR), terms }, ['p'])), heads: ARR(OBJ({ name: STR, start: STR })) }));
+  return { intro: g.intro, easy: g.pages, heads: g.heads };
 }
 
 // ===== 근거 찾기: 실제 논문 초록을 검색하고, 그 안에 있는 문장으로만 답한다 =====
@@ -366,19 +375,31 @@ function cropped(page, L, k, y) {
   if (!side) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
-function flow(lines) {
-  const L = []; let cur = null;  // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다
+const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
+// pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
+function joined(lines) {
+  const L = []; let cur = null;
   for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
+  return L;
+}
+function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
+  const L = joined(lines);
   const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !((l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
-    const prev = rows[i - 1], head = l[4].length < 60 && !/[.,;:]$/.test(l[4]) && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
-    const fresh = !p || head || p.head || prev[2] - prev[0] < width * .8 || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02;
-    if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.head = head; d.append(p); p.textContent = l[4]; }
+    const start = starts.some(s => Math.abs(s[1] - l[1]) < .003 && !(Math.abs(s[2] - l[0]) > .05)), prev = rows[i - 1], head = start && l[4].length < 45 && !/[.,;]$/.test(l[4]) || l[4].length < 60 && !/[.,;:]$/.test(l[4]) && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
+    const more = p?.head && p.start && !start && l[4].length < 45 && l[1] - prev[3] < high * .9 && (/\([^)]*$|\b(and|of|with|the|in|for|to|or)$/i.test(p.textContent.trim()) || /^(\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or)( (\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or))*$/.test(l[4].trim()));  // 두 줄로 꺾인 단락 제목
+    const fresh = !more && (!p || head || start || p.head || prev[2] - prev[0] < width * .8 && !/^[a-z]/.test(l[4]) || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02);
+    if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.xs = []; p.head = head; p.start = start; d.append(p); p.textContent = l[4]; }
     else p.textContent = /[a-z]-$/.test(p.textContent) && /^[a-z]/.test(l[4]) ? p.textContent.slice(0, -1) + l[4] : p.textContent + ' ' + l[4];
-    p.ys.push(l[1]);
+    p.ys.push(l[1]); p.xs.push(l[0]);
   });
+  // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
+  for (const p of [...d.children]) { if (p.head) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
+    const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
+    for (let i = 1; i < parts.length; i += 2) { const q = el('p', 'part'); q.ys = p.ys; q.xs = p.xs; q.append(el('b', 0, parts[i].trim()), ' ', parts[i + 1].trim()); out.push(q); }
+    p.replaceWith(...out); }
   return d;
 }
 function textLayer(sheet, lines) {
@@ -598,7 +619,7 @@ addEventListener('pagehide', () => live && stop());
 
 function drawTabs() {
   P.sections = findSections();
-  const secs = Object.keys(P.sections).map(k => [k, k[0].toUpperCase() + k.slice(1)]);
+  const secs = Object.keys(P.sections).map(k => [k, P.secLabel?.[k] || k[0].toUpperCase() + k.slice(1)]);
   const tabs = P.pages ? [...(P.intro ? [['intro', '소개']] : []), ...secs, ...Object.keys(P.alias).map(k => [k, k.replace('fig', 'Fig ').replace('table', 'Table ')]), ...Array.from({ length: P.pages }, (_, i) => ['p' + (i + 1), i + 1 + '쪽'])]
     : [['intro', '소개'], ...secs, ...Object.keys(P.figs).map(k => [k, k.replace('fig', 'Fig ')]), ...Object.keys(P.tables).map(k => [k, k.replace('table', 'Table ')])];
   ids = P.pages ? [] : [...P.blocks.filter(b => b.s), ...Object.values(P.figs), ...Object.values(P.tables)].flatMap(b => b.s.map(s => s.id));
@@ -612,7 +633,10 @@ async function open_(name) {
   // 그림을 미리 전부 받아 두어 부르면 바로 뜨게 한다.
   preload = (P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img)).map(f => { const im = new Image(); im.src = src(f); return im; });
   setHome(null); if (show('intro', 0, true)) return;
-  show('p1', 0, true); status('소개와 쉬운 설명을 만드는 중… (처음 한 번만, 1분쯤)');
+  show('p1', 0, true); guide(name);
+}
+async function guide(name) {
+  status('소개와 쉬운 설명, 단락을 만드는 중… (1분쯤)');
   const mine = P, at = seq;
   try { const g = await makeGuide(mine); Object.assign(mine, g); SOLO ? await store('put', mine, name) : await post('/guide', { name, ...g }); if (P !== mine) return; drawTabs(); if (seq === at) show('intro', 0, true); if (!live) status(''); }
   catch (e) { if (P === mine && !live) status('소개를 만들지 못했습니다: ' + e.message); }
