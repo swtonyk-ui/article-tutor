@@ -21,7 +21,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
 #auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-#grip{display:none}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+#grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.flow .capt{font-size:.85em;color:#333}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
 @media (max-width:760px){
 body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
@@ -151,7 +151,7 @@ function render(id, row) {
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && flow(P.lines?.[n - 1] || [], Object.values(P.sections).filter(s => s[0] === id)), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && pageView(n, true), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
     if (text) bilingual(text, n); st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
       const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
@@ -401,6 +401,44 @@ function joined(lines) {
   for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
   return L;
 }
+const glue = (a, b) => /[a-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : a + ' ' + b, T = p => p.textContent.trim();
+const CAP = /^(Fig(ure)?s?\.?\s*\d|Table\s+\d|[A-H](\s*(–|-|and|,)\s*[A-H])*,\s)/, body = p => !p.head && !p.cap && !CAP.test(T(p)), open = p => !/[.?!:]["'”’)\]]*$/.test(T(p));
+const nextBody = p => { for (let q = p.nextElementSibling; q && !q.head; q = q.nextElementSibling) if (body(q)) return q; };
+// 쪽을 넘어가며 끊긴 문장: 앞 쪽 끝 문단에 다음 쪽 첫 조각을 붙이고, 다음 쪽에서는 그 조각을 뺀다
+const pageFlow = n => P.lines?.[n - 1] && flow(P.lines[n - 1], Object.values(P.sections).filter(s => s[0] === 'p' + n));
+function pageText(n) {
+  const d = pageFlow(n); if (!d) return d;
+  const nx = d.open && pageFlow(n + 1); if (nx?.lead) { const t = d.open.lastChild, cut = /[a-z]-\s*$/.test(t.textContent); t.textContent = t.textContent.trimEnd().replace(cut ? /-$/ : /$/, cut ? '' : ' ') + T(nx.lead); }
+  if (d.lead && pageFlow(n - 1)?.open) d.lead.remove();
+  return d;
+}
+// 그림 설명글(Fig. N과 A, B 패널 설명, 이어지는 조각)을 본문에서 떼어 그림 번호별로 모은다
+function takeCaps(d) {
+  const caps = {}; let cur = null;
+  for (const p of [...d.children]) { const m = /^Fig(?:ure)?s?\.?\s*(\d+)/.exec(T(p));
+    if (m) { cur = caps['fig' + m[1]] ? [] : caps['fig' + m[1]] = []; cur.push(T(p)); p.remove(); }
+    else if (cur && p.cap) { cur.push(T(p)); p.remove(); } else cur = null; }
+  return caps;
+}
+// 그림은 본문에서 처음 언급한 문단 바로 뒤에 둔다. 언급이 없으면 그 그림이 있는 쪽 끝에 둔다.
+const placed = new WeakMap();
+function places() {
+  if (placed.has(P)) return placed.get(P); const at = {}, caps = {};
+  for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
+    [...d.children].forEach((p, i) => { for (const m of T(p).matchAll(/Figs?\.?\s*([\d,–\-\sandA-Z]*\d)/g)) for (const x of m[1].match(/\d+/g)) at['fig' + x] ||= [n, T(p).slice(0, 80)]; }); }
+  for (const k of Object.keys(P.alias)) if (k.startsWith('fig') && !at[k]) at[k] = [+P.alias[k][0].slice(1), ''];
+  placed.set(P, { at, caps }); return placed.get(P);
+}
+function pageView(n, pics) {
+  const d = pageText(n); if (!d) return d; takeCaps(d); const { at, caps } = places();
+  for (const [k, [pg, i]] of Object.entries(at).filter(([k, v]) => v[0] === n && P.alias[k]).sort((a, b) => b[0].localeCompare(a[0], 0, { numeric: true }))) {
+    const box = el('div', 'inpic'); box.ys = box.xs = [];
+    if (pics) { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); box.append(cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1]).firstChild); }
+    const ps = (caps[k] || []).map(t => Object.assign(el('p', 'capt'), { textContent: t, ys: [], xs: [] }));
+    const after = i && [...d.children].find(p => p.tagName === 'P' && T(p).startsWith(i)); after ? after.after(box, ...ps) : d.append(box, ...ps);
+  }
+  return d;
+}
 function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
   const L = joined(lines);
   const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !((l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
@@ -411,40 +449,47 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
     const more = p?.head && p.start && !start && l[4].length < 45 && l[1] - prev[3] < high * .9 && (/\([^)]*$|\b(and|of|with|the|in|for|to|or)$/i.test(p.textContent.trim()) || /^(\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or)( (\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or))*$/.test(l[4].trim()));  // 두 줄로 꺾인 단락 제목
     const fresh = !more && (!p || head || start || p.head || prev[2] - prev[0] < width * .8 && !/^[a-z]/.test(l[4]) || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02);
     if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.xs = []; p.head = head; p.start = start; d.append(p); p.textContent = l[4]; }
-    else p.textContent = /[a-z]-$/.test(p.textContent) && /^[a-z]/.test(l[4]) ? p.textContent.slice(0, -1) + l[4] : p.textContent + ' ' + l[4];
+    else p.textContent = glue(p.textContent, l[4]);
     p.ys.push(l[1]); p.xs.push(l[0]);
   });
   // 저널 표기, DOI, 접수일, 저자와 소속, 키워드, 그림 패널 글자(A, B, AB)처럼 본문이 아닌 것은 뺀다
-  const first = lines === P.lines?.[0], ps = [...d.children], T = p => p.textContent.trim(), cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
+  const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
   ps.forEach((p, i) => { const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
     if (first && META.test(t) || first && t === cite || /^([A-H]\s*){1,4}$|^[A-Z]$|^\d{1,2}$/.test(t) || first && name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))) || p.meta === 0) { p.remove(); if (/^Keywords/i.test(t) && /,$/.test(t) && ps[i + 1]) ps[i + 1].meta = 0; }
     else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, ''); });
+  // 그림 설명글과 그 뒤 조각: '('로 시작하거나, 앞 설명글이 문장 중간에서 끊겼는데 소문자로 이어지는 문단
+  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || /^[a-z]/.test(t) && open(prev))); prev = p; } }
+  // 단이 바뀌거나 그림 설명글이 끼어 끊긴 문장은 다음 본문 문단과 잇는다
+  for (const p of [...d.children]) { let q; while (p.parentNode && body(p) && open(p) && (q = nextBody(p)) && (/^[a-z]/.test(T(q)) || /-$/.test(T(p)))) { p.textContent = glue(T(p), T(q)); p.ys.push(...q.ys); p.xs.push(...q.xs); q.remove(); } }
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
   for (const p of [...d.children]) { if (p.head) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
     const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
     for (let i = 1; i < parts.length; i += 2) { const q = el('p', 'part'); q.ys = p.ys; q.xs = p.xs; q.append(el('b', 0, parts[i].trim()), ' ', parts[i + 1].trim()); out.push(q); }
     p.replaceWith(...out); }
+  const bs = [...d.children].filter(body); d.lead = bs[0] && /^[a-z]/.test(T(bs[0])) ? bs[0] : null; d.open = bs.at(-1) && open(bs.at(-1)) ? bs.at(-1) : null;
   return d;
 }
 // 한 줄 원문, 한 줄 한글. 번역은 쪽마다 한 번 받아 기기에 남기고, 다음 쪽은 미리 받아 둔다.
 const SENT = /(?<!\b(?:Figs?|al|vs|e\.g|i\.e|Dr|No|St|ca|approx|[A-Z]))(?<=[.?!][)"”\]]?)\s+(?=[A-Z(\["“])/, koWait = new Map();
-const sents = d => [...d.children].filter(p => !p.head).flatMap(p => p.textContent.split(SENT).filter(x => x.trim()));
+const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.length && a.at(-1).length + x.length < 220 && a.at(-1).length < 120 ? a[a.length - 1] += ' ' + x : a.push(x), a), []);
+const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head).flatMap(p => chunks(p.textContent));
 function koPage(n) {
-  const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = flow(P.lines?.[n - 1] || []);
+  const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = pageView(n);
   const need = d ? sents(d).filter(x => !(x in have)) : [];
   if (!need.length) return Promise.resolve(have);
-  if (!koWait.has(key)) koWait.set(key, gemini(EXACT, `아래 JSON 배열은 영상의학 논문 문장들이다. 순서대로 한 문장씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 읽는 사람은 영상의학과 전공의다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n` + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
+  if (!koWait.has(key)) koWait.set(key, gemini(EXACT, `아래 JSON 배열은 영상의학 논문 글 조각들이다. 순서대로 한 조각씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 읽는 사람은 영상의학과 전공의다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n` + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
     .then(g => { need.forEach((x, i) => have[x] = g.ko[i] || ''); try { localStorage[key] = JSON.stringify(have); } catch {} return have; }).finally(() => koWait.delete(key)));
   return koWait.get(key);
 }
 function bilingual(d, n) {
   const fill = have => { if (!d.isConnected) return; const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
-    for (const p of [...d.children]) { if (p.head || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
-      p.replaceChildren(...p.textContent.split(SENT).filter(x => x.trim()).flatMap((x, i) => { const en = el('span', 'en');
+    for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
+      p.replaceChildren(...chunks(p.textContent).flatMap((x, i) => { const en = el('span', 'en');
         if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
         return [en, el('span', 'ko', have[x] || '')]; })); }
     if (top) st.scrollTop += top.getBoundingClientRect().top - was; };
-  koPage(n).then(fill, e => d.isConnected && d.prepend(el('p', 0, '한글 번역을 받지 못했습니다: ' + e.message))).then(() => n < P.pages && koPage(n + 1)).catch(() => {});
+  const me = P;  // 이 쪽을 먼저, 그다음 나머지 쪽도 차례로 미리 번역해 둔다
+  koPage(n).then(fill, e => d.isConnected && d.prepend(el('p', 0, '한글 번역을 받지 못했습니다: ' + e.message))).then(async () => { for (let i = 1; i <= me.pages && P === me; i++) await koPage(i).catch(() => {}); });
 }
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
