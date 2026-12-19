@@ -384,9 +384,25 @@ function whiteBelow(page, x0, x1, y, step = 1, want = true) {  // want=false면 
   for (let r = Math.round(y * H); r < H * .95 && r > H * .04; r += step) { const d = g.getImageData(a, r, w, 1).data; let dark = false; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) { dark = true; break; } if (dark !== want) return r / H + (want ? .004 * step : 0); }
   return step > 0 ? .95 : .04;
 }
-function cropped(page, L, k, y) {
-  L = joined(L); const b = figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
-  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } pic.src = cut(page, b[0] * W, b[1] * H, (b[2] - b[0]) * W, (b[3] - b[1]) * H, 2400); };
+// 그림을 흰 띠로 칸(패널)마다 나누고, 그림 속 A, B 글자에 가장 가까운 칸을 모아 그 글자의 칸만 고른다. 글자가 없으면 위→아래, 왼→오른 순서로 센다.
+function panelOf(page, b, raw, letter) {
+  const W = page.naturalWidth, H = page.naturalHeight, x0 = Math.round(b[0] * W), y0 = Math.round(b[1] * H), w = Math.round((b[2] - b[0]) * W), h = Math.round((b[3] - b[1]) * H); if (w < 20 || h < 20) return null;
+  const c = el('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(page, x0, y0, w, h, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, dark = (x, y) => d[(y * w + x) * 4] < 200;
+  const runs = (n, isDark, gap, min) => { const out = []; let s = -1, white = 0; for (let i = 0; i <= n; i++) { if (i < n && isDark(i)) { if (s < 0) s = i; white = 0; } else if (s >= 0 && (++white >= gap || i === n)) { if (i - white + 1 - s >= min) out.push([s, i - white + 1]); s = -1; white = 0; } } return out; };
+  const line = (a, b2, f) => { let k = 0; for (let i = a; i < b2; i++) k += f(i); return k > (b2 - a) * .02; };
+  const boxes = runs(w, x => line(0, h, y => dark(x, y)), Math.max(4, W * .006), w * .08).flatMap(([a, z]) => runs(h, y => line(a, z, x => dark(x, y)), Math.max(4, H * .006), h * .08).map(([t, u]) => [a, t, z, u]));
+  if (boxes.length < 2) return null;
+  const labels = raw.filter(l => /^[A-H]$/.test(l[4].trim()) && (l[0] + l[2]) / 2 > b[0] - .01 && (l[0] + l[2]) / 2 < b[2] + .01 && (l[1] + l[3]) / 2 > b[1] - .03 && (l[1] + l[3]) / 2 < b[3] + .03)
+    .map(l => [l[4].trim(), ((l[0] + l[2]) / 2 - b[0]) * W, ((l[1] + l[3]) / 2 - b[1]) * H]);
+  const far = (q, x, y) => Math.hypot(Math.max(q[0] - x, 0, x - q[2]), Math.max(q[1] - y, 0, y - q[3]));
+  let mine = labels.some(l => l[0] === letter) ? boxes.filter(q => labels.reduce((m, l) => far(q, l[1], l[2]) < far(q, m[1], m[2]) ? l : m)[0] === letter)
+    : [boxes.sort((p, q) => Math.round(p[1] / h * 4) - Math.round(q[1] / h * 4) || p[0] - q[0])[letter.charCodeAt(0) - 65]].filter(Boolean);
+  if (!mine.length) return null; const u = [Math.min(...mine.map(q => q[0])), Math.min(...mine.map(q => q[1])), Math.max(...mine.map(q => q[2])), Math.max(...mine.map(q => q[3]))];
+  return [b[0] + u[0] / W, b[1] + u[1] / H, b[0] + u[2] / W, b[1] + u[3] / H];
+}
+function cropped(page, L, k, y, letter) {
+  const raw = L; L = joined(L); const b = figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
+  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } const q = letter && panelOf(page, b, raw, letter) || b; pic.src = cut(page, q[0] * W, q[1] * H, (q[2] - q[0]) * W, (q[3] - q[1]) * H, 2400); };
   page.complete && page.naturalWidth ? draw() : page.addEventListener('load', draw);
   pic.alt = name; pic.onclick = () => enlarge(pic.src);
   const words = b.words || '', d = withAsk(pic, pic, name, words);
@@ -423,8 +439,8 @@ function takeCaps(d) {
 // 그림은 본문에서 처음 언급한 문단 바로 뒤에 둔다. 언급이 없으면 그 그림이 있는 쪽 끝에 둔다.
 const placed = new WeakMap();
 // 본문 속 (Fig. 2), (Figs. 1 and 3), (Table 1) 같은 언급
-const refs = t => [...t.matchAll(/\b(Fig(?:ure)?s?|Tables?)\.?\s*(\d+[A-Z]?(?:\s*(?:,|and|–|-)\s*\d*[A-Z]?)*)/g)].flatMap(m => m[2].match(/\d+/g).map(x => (/^T/.test(m[1]) ? 'table' : 'fig') + x)).filter(k => P.alias[k]);
-const pic = k => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1]); return k.startsWith('table') ? c : c.firstChild; };
+const refsL = t => [...t.matchAll(/\b(Fig(?:ure)?s?|Tables?)\.?\s*(\d+[A-Z]?(?:\s*(?:,|and|–|-)\s*\d*[A-Z]?)*)/g)].flatMap(m => [...m[2].matchAll(/(\d+)([A-Z])?/g)].map(x => [(/^T/.test(m[1]) ? 'table' : 'fig') + x[1], x[2] || ''])).filter(x => P.alias[x[0]]), refs = t => refsL(t).map(x => x[0]);
+const pic = (k, letter) => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1], letter); return k.startsWith('table') ? c : c.firstChild; };
 function places() {
   if (placed.has(P)) return placed.get(P); const at = {}, caps = {};
   for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
@@ -442,8 +458,8 @@ function pageView(n, pics) {
   }
   // 그 뒤에 다시 언급한 곳에는 작게 한 번 더
   if (pics) for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.classList.contains('capt')) continue;
-    const ks = [...new Set(refs(T(p)))].filter(k => at[k][0] !== n || !at[k][1] || !T(p).startsWith(at[k][1])); if (!ks.length) continue;
-    const row = el('div', 'thumbs'); row.ys = row.xs = []; for (const k of ks) { const f = el('figure'); f.append(pic(k), el('figcaption', 0, k.replace('fig', 'Fig ').replace('table', 'Table '))); row.append(f); }
+    const ks = [...new Set(refsL(T(p)).map(x => x.join(' ')))].map(x => x.split(' ')).filter(([k]) => at[k][0] !== n || !at[k][1] || !T(p).startsWith(at[k][1])); if (!ks.length) continue;
+    const row = el('div', 'thumbs'); row.ys = row.xs = []; for (const [k, a] of ks) { const f = el('figure'); f.append(pic(k, a), el('figcaption', 0, k.replace('fig', 'Fig ').replace('table', 'Table ') + a)); row.append(f); }
     p.after(row); }
   return d;
 }
