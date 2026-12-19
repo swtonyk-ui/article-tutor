@@ -419,10 +419,10 @@ const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SU
 // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
 function joined(lines) {
   const L = []; let cur = null;
-  for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
+  for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { if (x - cur[2] > (y2 - y) * .15 && !/\s$/.test(cur[4]) && !/^\s/.test(t)) cur[4] += ' '; cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
   return L;
 }
-const glue = (a, b) => /[a-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : a + ' ' + b, T = p => p.textContent.trim();
+const glue = (a, b) => /\u00ad\s*$/.test(a) ? a.replace(/\u00ad\s*$/, '') + b : /[a-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : a + ' ' + b, T = p => p.textContent.trim();
 const CAP = /^(Fig(ure)?s?\.?\s*\d|Table\s+\d|[A-H](\s*(–|-|and|,)\s*[A-H])*,\s)/, body = p => !p.head && !p.cap && !CAP.test(T(p)), open = p => !/[.?!:]["'”’)\]]*$/.test(T(p));
 const nextBody = p => { for (let q = p.nextElementSibling; q && !q.head; q = q.nextElementSibling) if (body(q)) return q; };
 // 쪽을 넘어가며 끊긴 문장: 앞 쪽 끝 문단에 다음 쪽 첫 조각을 붙이고, 다음 쪽에서는 그 조각을 뺀다
@@ -437,7 +437,8 @@ function pageText(n) {
 function takeCaps(d) {
   const caps = {}; let cur = null;
   for (const p of [...d.children]) { const m = /^Fig(?:ure)?s?\.?\s*(\d+)/.exec(T(p));
-    if (m) { cur = caps['fig' + m[1]] ? [] : caps['fig' + m[1]] = []; cur.push(T(p)); p.remove(); }
+    if (m && !P.alias['fig' + m[1]]) cur = null;
+    else if (m) { cur = caps['fig' + m[1]] ? [] : caps['fig' + m[1]] = []; cur.push(T(p)); p.remove(); }
     else if (cur && p.cap) { if (CAP.test(T(p))) cur.push(T(p)); else cur[cur.length - 1] = glue(cur.at(-1), T(p)); p.remove(); } else cur = null; }
   return caps;
 }
@@ -471,7 +472,7 @@ function pageView(n, pics) {
 function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
   // 단 순서로 읽는다: 왼쪽 단 위→아래, 그다음 단. PDF 안의 글 순서가 단 순서와 다른 논문이 있다.
   const col = l => Math.floor(l[0] * 3 + .1), L = joined(lines).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
-  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .065 || (l[1] < .07 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
+  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\u00ad\s+(?=\S)/g, '').replace(/[ \t\u00a0]{2,}/g, ' ').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .062 || (l[1] < .066 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
@@ -488,7 +489,7 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
     if (first && META.test(t) || first && t === cite || /^([A-H]\s*){1,4}$|^[A-Z]$|^\d{1,2}$/.test(t) || first && name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))) || p.meta === 0) { p.remove(); if (/^Keywords/i.test(t) && /,$/.test(t) && ps[i + 1]) ps[i + 1].meta = 0; }
     else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, '').replace(/\s*\(Fig(ure)?s?\.?\s*\d+ continues? on (the )?next page\)\s*/gi, ' ').trim(); });
   // 그림 설명글과 그 뒤 조각: '('로 시작하거나, 앞 설명글이 문장 중간에서 끊겼는데 소문자로 이어지는 문단
-  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250))); prev = p; } }
+  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250 && Math.abs(p.xs[0] - prev.xs.at(-1)) < .05 && p.ys[0] - prev.ys.at(-1) < .03 && p.ys[0] > prev.ys.at(-1)))); prev = p; } }
   // 단이 바뀌거나 그림 설명글이 끼어 끊긴 문장은 다음 본문 문단과 잇는다
   for (const p of [...d.children]) { let q; while (p.parentNode && body(p) && open(p) && (q = nextBody(p)) && (/^[a-z]/.test(T(q)) || /-$/.test(T(p)))) { p.textContent = glue(T(p), T(q)); p.ys.push(...q.ys); p.xs.push(...q.xs); q.remove(); } }
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
