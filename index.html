@@ -200,11 +200,16 @@ function needKey() { if (!localStorage.geminiKey) { setup(); throw Error('먼저
 const TERMS = `견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_joint c|관절연골 articular_cartilage v|관절낭 joint_capsule l|관절면 articular_surface v|신뢰구간 confidence_interval l|재탈구 redislocation c|탈구 dislocation c|장폐색 bowel_obstruction c|소장 폐쇄 small_bowel_obstruction c|위절제술 gastrectomy v|좌하복부 left_lower_quadrant v|우하복부 right_lower_quadrant v|좌상복부 left_upper_quadrant v|우상복부 right_upper_quadrant v|단순 복부 방사선 사진 abdominal_radiograph v|단순 복부 촬영 abdominal_radiograph v|복부 단순 촬영 abdominal_radiograph v|소장 small_bowel l|대장 large_bowel l|유착 adhesion c|병변 lesion c|종괴 mass v|음영 결손 filling_defect v|저음영 low_attenuation c|고에코 hyperechoic c|저에코 hypoechoic c|무에코 anechoic c|후방음향그림자 posterior_acoustic_shadow v|후방 음향 그림자 posterior_acoustic_shadow v|후방 음영 posterior_acoustic_shadow v|음향 그림자 acoustic_shadow v|내강 lumen c|위장관 gastrointestinal_tract v|고음영 high_attenuation c|골절 fracture v|연골 cartilage v|인대 ligament v|상완골 humerus v|견갑골 scapula v|대퇴골 femur v|경골 tibia v|횡단면 axial_plane c|관상면 coronal_plane c|시상면 sagittal_plane c|석회화 calcification c|부종 edema v|괴사 necrosis v|협착 stenosis v|폐색 obstruction c|폐쇄 obstruction c`
   .split('|').map(x => /^(.+) (\S+) ([vcl])$/.exec(x)).map(([, ko, en, end]) => [RegExp(`(?<![가-힣])${ko}(?:(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])|(?=에|의|도|만|부|이나|이며|이고|입니다|[^가-힣]|$))`, 'g'), en.replace(/_/g, ' '), end]);
 const english = s => TERMS.reduce((t, [re, en, end]) => t.replace(re, (_, j) => { const pair = ['은는', '이가', '을를', '과와'].find(p => j && p.includes(j)); return en + (!j ? '' : pair ? pair[end === 'v' ? 1 : 0] : end === 'c' ? '으로' : '로'); }), s);
-async function gemini(model, prompt, schema, images = [], asIs = false) {
+// 한도(429)에 걸리면 같은 키로 다른 Gemini 모델을 쓴다. 한도는 모델마다 따로다.
+const BACKUP = { [FAST]: [EXACT, SMART], [EXACT]: [FAST, SMART], [SMART]: [EXACT, FAST] };
+async function gemini(model, ...rest) {
+  for (const m of [model, ...(BACKUP[model] || [])]) try { return await gemini1(m, ...rest); } catch (e) { if (!e.limit || m === (BACKUP[model] || []).at(-1)) throw e; }
+}
+async function gemini1(model, prompt, schema, images = [], asIs = false) {
   // 맥 없이: 조금씩 받는다(생각 요약도 받아 연결이 쉬지 않게). 아이폰 Safari는 1분 넘게 조용한 연결을 끊는다.
   const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse` : '/gemini/' + model, { method: 'POST',
     headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
-  if (!r.ok) throw Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`);
+  if (!r.ok) throw Object.assign(Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`), { limit: r.status === 429 });
   const parts = SOLO ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) : (await r.json()).candidates[0].content.parts;
   return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
 }
