@@ -21,7 +21,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 #log .tip p{white-space:pre-wrap}#log .tip{padding:10px 12px;margin:0 0 14px;border:1px solid #bbb;border-radius:8px;position:relative}#log .tip b{display:block;font-size:13px;color:#666;max-height:3.2em;overflow:hidden;padding-right:26px}#log .tip p{margin:6px 0 10px}#log .tip .x{position:absolute;top:6px;right:8px;border:0;padding:2px 8px;min-height:0}
 #auto{display:block;padding:6px 0;font-size:16px;cursor:pointer}aside>#auto{display:none}#auto input{flex:none;width:17px;height:17px;vertical-align:-3px;accent-color:#111}#found{padding:0 14px 4px;margin:0}#found summary{font-size:12px;color:#999;padding:2px 0}#found div{max-height:26vh;overflow:auto;padding-bottom:6px}#found button{padding:0;margin:0 6px 6px 0;min-height:0}#found img{display:block;width:72px;height:56px;object-fit:cover}
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
-#grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.flow .capt{font-size:.85em;color:#333}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
+#grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}.thumbs figure{margin:0}.thumbs .crop{height:150px;width:auto;max-width:100%;border:1px solid #ddd}.thumbs .ask{display:none}.thumbs figcaption{font-size:13px;color:#555}.flow .capt{font-size:.85em;color:#333}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:0 0 8px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;margin-top:22px}.pagebar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 24px}
 @media (max-width:760px){
 body{height:100dvh;grid-template:auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 button{min-height:44px;touch-action:manipulation}input,select{font-size:16px}
@@ -422,21 +422,29 @@ function takeCaps(d) {
 }
 // 그림은 본문에서 처음 언급한 문단 바로 뒤에 둔다. 언급이 없으면 그 그림이 있는 쪽 끝에 둔다.
 const placed = new WeakMap();
+// 본문 속 (Fig. 2), (Figs. 1 and 3), (Table 1) 같은 언급
+const refs = t => [...t.matchAll(/\b(Fig(?:ure)?s?|Tables?)\.?\s*(\d+[A-Z]?(?:\s*(?:,|and|–|-)\s*\d*[A-Z]?)*)/g)].flatMap(m => m[2].match(/\d+/g).map(x => (/^T/.test(m[1]) ? 'table' : 'fig') + x)).filter(k => P.alias[k]);
+const pic = k => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1]); return k.startsWith('table') ? c : c.firstChild; };
 function places() {
   if (placed.has(P)) return placed.get(P); const at = {}, caps = {};
   for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
-    [...d.children].forEach((p, i) => { for (const m of T(p).matchAll(/Figs?\.?\s*([\d,–\-\sandA-Z]*\d)/g)) for (const x of m[1].match(/\d+/g)) at['fig' + x] ||= [n, T(p).slice(0, 80)]; }); }
-  for (const k of Object.keys(P.alias)) if (k.startsWith('fig') && !at[k]) at[k] = [+P.alias[k][0].slice(1), ''];
+    [...d.children].forEach(p => { if (p.tagName === 'P' && !p.head) for (const k of refs(T(p))) at[k] ||= [n, T(p).slice(0, 80)]; }); }
+  for (const k of Object.keys(P.alias)) if (!at[k]) at[k] = [+P.alias[k][0].slice(1), ''];
   placed.set(P, { at, caps }); return placed.get(P);
 }
 function pageView(n, pics) {
   const d = pageText(n); if (!d) return d; takeCaps(d); const { at, caps } = places();
   for (const [k, [pg, i]] of Object.entries(at).filter(([k, v]) => v[0] === n && P.alias[k]).sort((a, b) => b[0].localeCompare(a[0], 0, { numeric: true }))) {
     const box = el('div', 'inpic'); box.ys = box.xs = [];
-    if (pics) { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); box.append(cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1]).firstChild); }
+    if (pics) box.append(pic(k));
     const ps = (caps[k] || []).map(t => Object.assign(el('p', 'capt'), { textContent: t, ys: [], xs: [] }));
     const after = i && [...d.children].find(p => p.tagName === 'P' && T(p).startsWith(i)); after ? after.after(box, ...ps) : d.append(box, ...ps);
   }
+  // 그 뒤에 다시 언급한 곳에는 작게 한 번 더
+  if (pics) for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.classList.contains('capt')) continue;
+    const ks = [...new Set(refs(T(p)))].filter(k => at[k][0] !== n || !at[k][1] || !T(p).startsWith(at[k][1])); if (!ks.length) continue;
+    const row = el('div', 'thumbs'); row.ys = row.xs = []; for (const k of ks) { const f = el('figure'); f.append(pic(k), el('figcaption', 0, k.replace('fig', 'Fig ').replace('table', 'Table '))); row.append(f); }
+    p.after(row); }
   return d;
 }
 function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
