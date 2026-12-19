@@ -312,7 +312,7 @@ async function exportPaper() {
   status('다운로드 폴더에 저장했습니다. 다른 기기로 보내 설정의 "논문 넣기"에서 여세요.');
 }
 // 스캔본처럼 글자가 없는 쪽: Gemini가 쪽 사진에서 글줄과 그 위치를 읽는다. server.py의 ocr()와 같은 요청.
-const FIGLINE = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(])/i;
+const FIGLINE = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(]|\s\d)/i;
 const OCR = '이 논문 쪽 사진의 글자를 줄마다 원문 그대로 옮긴다. 번역하거나 고치지 않는다. 읽는 순서대로: 단이 나뉘어 있으면 왼쪽 단을 위에서 아래로 다 읽은 뒤 다음 단. box_2d는 그 줄을 감싸는 [ymin, xmin, ymax, xmax]이고 쪽 전체가 0~1000이다. 그림 속 화살표 표시나 A, B 같은 글자와 쪽 가장자리에 세로로 쓰인 글(다운로드 안내 등)은 빼고, 제목, 본문, 그림과 표의 설명글, 표 칸의 글자, 쪽 머리글과 쪽 번호는 넣는다.';
 async function ocrPage(img, again = true) {
   const g = await gemini(FAST, OCR, OBJ({ lines: ARR(OBJ({ text: STR, box_2d: ARR({ type: 'NUMBER' }) })) }), [img], true).catch(e => { if (!again) throw e; return { lines: [] }; });
@@ -336,7 +336,7 @@ async function readPdf(file, say) {
       if (!line) top = y;
       if (t.str.trim() && Math.abs(m[1]) < .01) L.push([m[4] / v.width, y, (m[4] + t.width * v.scale) / v.width, y + h * 1.15 / v.height, t.str + (t.hasEOL ? '\n' : '')]);
       text += t.str; line += t.str;
-      if (t.hasEOL) { const g = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(])/i.exec(line); if (g) alias[(/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]] ??= [`p${i}`, top]; text += '\n'; line = ''; }
+      if (t.hasEOL) { const g = /^\s*(fig(?:ure|\.)?|table)\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(]|\s\d)/i.exec(line); if (g) alias[(/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]] ??= [`p${i}`, top]; text += '\n'; line = ''; }
     }
     if (text.trim().length < 100) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; for (const l of r.lines) { const g = FIGLINE.exec(l[4]); if (g) { const k = (/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]; if (!alias[k] || +alias[k][0].slice(1) > at + 1) alias[k] = [`p${at + 1}`, l[1]]; } } }); }  // 먼저 끝난 쪽이 아니라 앞 쪽의 설명글
     lines.push(L); texts.push(text);
@@ -512,8 +512,8 @@ function bilingual(d, n) {
         if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
         return [en, el('span', 'ko', have[x] || '')]; })); }
     if (top) st.scrollTop += top.getBoundingClientRect().top - was; };
-  const me = P;  // 이 쪽을 먼저, 그다음 나머지 쪽도 차례로 미리 번역해 둔다
-  koPage(n).then(fill, e => d.isConnected && d.prepend(el('p', 0, '한글 번역을 받지 못했습니다: ' + e.message))).then(async () => { for (let i = 1; i <= me.pages && P === me; i++) await koPage(i).catch(() => {}); });
+  const me = P;  // 이 쪽을 먼저, 그다음 쪽은 미리 번역해 둔다(모든 쪽을 한꺼번에 하면 Gemini 한도에 걸린다)
+  koPage(n).then(fill, e => d.isConnected && d.prepend(el('p', 0, '한글 번역을 받지 못했습니다: ' + e.message))).then(() => P === me && n < me.pages && koPage(n + 1)).catch(() => {});
 }
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
