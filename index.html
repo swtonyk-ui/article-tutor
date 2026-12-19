@@ -32,7 +32,7 @@ header{grid-column:1;padding:8px 10px 6px;gap:6px;flex-wrap:wrap}header>img,#add
 #back{position:fixed;top:calc(env(safe-area-inset-top) + 110px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
 aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;border-top:1px solid #ccc;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0002;padding-bottom:env(safe-area-inset-bottom);max-height:calc(100dvh - 60px)}
 #grip{display:block;width:100%;border:0;background:none;min-height:0;padding:9px 0 3px}#grip span{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:auto}
-#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.zoom{overflow-x:auto;margin:0 -16px}.zoom .sheet{max-width:none}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
+#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;left:6px;right:auto}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
 #status{padding:4px 14px;border:0;font-size:13px;color:#555}form{border-top:0;padding:6px 10px 8px}#now.on{display:block;background:#111;color:#fff}
 #big img{max-width:100vw;max-height:100dvh}}
 </style>
@@ -143,7 +143,7 @@ function render(id, row) {
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || []), zoom = el('div', 'zoom'); if (big) { sheet.style.width = '230%'; zoom.append(sheet); } im.onclick = () => phone.matches && enlarge(im.src);
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = phone.matches && !big && flow(P.lines?.[n - 1] || []), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
     st.replaceChildren(...(text ? [text] : []), big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : [])); textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
       const name = k.replace('fig', 'Fig ').replace('table', 'Table '), L = P.lines?.[n - 1] || [], l = captionLine(L, k, y), b = button(name + ' 설명', () => askImage(im, name, `이 쪽에 있는 ${name}만 설명한다. 다른 그림과 본문은 설명하지 않는다. 그 쪽의 글: ${L.map(l => l[4]).join(' ').slice(0, 7000)}`));
@@ -151,8 +151,7 @@ function render(id, row) {
     }
     // 그림은 보통 설명글 위, 표는 제목 아래에 있다. 그 자리가 보이게 바로 내린다.
     const hit = text && sec && [...text.children].find(p => p.ys.some(y => Math.abs(y - a[1]) < .004));
-    if (big) { const cap = captionLine(P.lines?.[n - 1] || [], tabId, a[1]); im.addEventListener('load', () => zoom.scrollLeft = Math.max(0, (cap ? cap[0] : 0) * sheet.offsetWidth - 12)); if (im.complete) setTimeout(() => zoom.scrollLeft = Math.max(0, (cap ? cap[0] : 0) * sheet.offsetWidth - 12)); }
-    const go = () => st.scrollTop = hit ? hit.offsetTop - st.offsetTop - 8 : a ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6) : 0; im.complete ? go() : im.onload = go;
+    const go = () => st.scrollTop = big ? 0 : hit ? hit.offsetTop - st.offsetTop - 8 : a ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6) : 0; im.complete ? go() : im.onload = go;
     mark(sec ? tabId : id); view = id;
     const nav = el('div', 'pagebar'); if (n > 1) nav.append(button('← 이전 쪽', () => show('p' + (n - 1), 0, true)), ' '); if (n < P.pages) nav.append(button('다음 쪽 →', () => show('p' + (n + 1), 0, true))); st.append(nav);
     return true;
@@ -333,6 +332,37 @@ async function commons(query) {
 // 쪽 그림 위에 투명한 글자를 얹어 드래그할 수 있게 한다.
 // 그림이나 표 설명글의 첫 줄(번호까지 맞는 것)
 const captionLine = (L, k, y) => L.find(l => Math.abs(l[1] - y) < .01 && RegExp(`^\\s*(fig(ure|\\.)?|table)\\s*${k.replace(/\D/g, '')}(?!\\d)`, 'i').test(l[4]));
+// 휴대폰 Fig, Table 탭: 그 쪽에서 그림(표) 자리만 잘라 화면 폭에 맞춘다.
+// 단(column)의 폭은 설명글 줄에서, 위 끝은 그 위의 긴 본문 줄에서, 표는 아래로 줄 간격이 벌어지는 곳까지.
+// ponytail: 글줄 위치로 어림한다. 단을 넘는 그림이나 표 속 큰 빈칸은 잘릴 수 있다.
+function figBox(L, k, y) {
+  const cap = captionLine(L, k, y) || [.05, y, .95, y + .02], rows = L.filter(l => l[4].trim().length > 1).sort((a, b) => a[1] - b[1]), blk = [cap];
+  for (const l of rows) if (l[1] > blk.at(-1)[1] && l[1] - blk.at(-1)[3] < .012 && Math.abs(l[0] - cap[0]) < .03) blk.push(l);
+  const x0 = cap[0] - .012, x1 = Math.max(...blk.map(l => l[2])) + .012, over = l => l[0] < x1 && l[2] > x0;
+  if (/^table/.test(k)) { let end = blk.at(-1)[3]; for (const l of rows) if (over(l) && l[1] > end && l[1] - end < .025) end = Math.max(end, l[3]); return [x0, cap[1] - .008, x1, end + .008]; }
+  const long = l => l[4].trim().length >= 25, end = blk.at(-1)[3];
+  // 설명글이 그림 오른쪽에 붙은 경우: 그 왼쪽 같은 높이에 본문이 없다
+  if (cap[0] > .3 && !rows.some(l => long(l) && l[2] < cap[0] && l[3] > cap[1] && l[1] < end)) {
+    return [.04, cap[1], cap[0] - .015, -1];
+  }
+  const above = rows.filter(l => over(l) && l[3] < cap[1] - .003 && long(l)).map(l => l[3]);
+  return [x0, above.length ? Math.max(...above) + .004 : .04, x1, end + .008];
+}
+// 옆 설명글 그림의 위아래 끝: 설명글 높이에서 위(step -1)나 아래로 가며 그림 쪽이 하얀 줄이 나오는 곳
+function whiteBelow(page, x0, x1, y, step = 1) {
+  const W = page.naturalWidth, H = page.naturalHeight, c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(page, 0, 0);
+  const a = Math.round(x0 * W), w = Math.round((x1 - x0) * W);
+  for (let r = Math.round(y * H); r < H * .95 && r > H * .04; r += step) { const d = g.getImageData(a, r, w, 1).data; let dark = false; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) { dark = true; break; } if (!dark) return r / H + .004 * step; }
+  return step > 0 ? .95 : .04;
+}
+function cropped(page, L, k, y) {
+  const b = figBox(L, k, y), side = b[3] < 0, name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
+  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); b[1] = whiteBelow(page, b[0], b[2], cap[1], -1); b[3] = whiteBelow(page, b[0], b[2], cap[1]); } pic.src = cut(page, b[0] * W, b[1] * H, (b[2] - b[0]) * W, (b[3] - b[1]) * H, 2400); };
+  page.complete && page.naturalWidth ? draw() : page.addEventListener('load', draw);
+  pic.alt = name; pic.onclick = () => enlarge(pic.src);
+  const cap = captionLine(L, k, y), words = L.filter(l => cap && l[1] >= cap[1] - .003 && l[1] < cap[1] + .25 && Math.abs(l[0] - cap[0]) < .03).map(l => l[4]).join(' ').replace(/(\w)- (\w)/g, '$1$2'), d = withAsk(pic, pic, name, words);
+  if (!side) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
+}
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 function flow(lines) {
   const L = []; let cur = null;  // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다
