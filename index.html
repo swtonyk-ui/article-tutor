@@ -193,10 +193,12 @@ const TERMS = `견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_j
   .split('|').map(x => /^(.+) (\S+) ([vcl])$/.exec(x)).map(([, ko, en, end]) => [RegExp(`(?<![가-힣])${ko}(?:(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])|(?=에|의|도|만|부|이나|이며|이고|입니다|[^가-힣]|$))`, 'g'), en.replace(/_/g, ' '), end]);
 const english = s => TERMS.reduce((t, [re, en, end]) => t.replace(re, (_, j) => { const pair = ['은는', '이가', '을를', '과와'].find(p => j && p.includes(j)); return en + (!j ? '' : pair ? pair[end === 'v' ? 1 : 0] : end === 'c' ? '으로' : '로'); }), s);
 async function gemini(model, prompt, schema, images = []) {
-  const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : '/gemini/' + model, { method: 'POST',
-    headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, ...(model === EXACT ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) } }) });
+  // 맥 없이: 조금씩 받는다(생각 요약도 받아 연결이 쉬지 않게). 아이폰 Safari는 1분 넘게 조용한 연결을 끊는다.
+  const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse` : '/gemini/' + model, { method: 'POST',
+    headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
   if (!r.ok) throw Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`);
-  return JSON.parse((await r.json()).candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' ? english(v) : v);
+  const parts = SOLO ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) : (await r.json()).candidates[0].content.parts;
+  return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' ? english(v) : v);
 }
 const explainText = (text, around, deeper) => deeper ? gemini(EXACT, STYLE + `학생이 앞의 설명을 읽고도 이해하지 못해 그 안의 말을 다시 골랐다(${deeper}번째로 다시 고름). 고른 말 하나만 설명한다. 논문 내용이나 앞 설명을 요약하지 않는다.
 앞 설명에 나온 문장과 표현을 다시 쓰지 않는다. 학생이 아는 기초 사실에서 시작해 한 단계씩 이어 가서 고른 말에 도달한다(예: 초음파 영상의 밝기가 무엇을 뜻하는지 → 그 원리 → 그래서 이 소견이 생긴다). 한 문장에는 한 가지 사실만 쓴다.
