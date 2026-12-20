@@ -1,0 +1,42 @@
+mammoth.browser.min.js (mammoth 1.13.1, https://github.com/mwilliamson/mammoth.js) bundles these modules:
+
+Module: @xmldom/xmldom@0.8.6
+License: MIT
+
+Module: base64-js@1.5.1
+License: MIT
+
+Module: buffer@4.9.1
+License: MIT
+
+Module: dingbat-to-unicode@1.0.2
+License: BSD-2-Clause
+
+Module: ieee754@1.1.8
+License: BSD-3-Clause
+
+Module: isarray@1.0.0
+License: MIT
+
+Module: jszip@3.7.1
+License: (MIT OR GPL-3.0-or-later)
+
+Module: lop@0.4.2
+License: BSD-2-Clause
+
+Module: mammoth@1.13.1
+License: BSD-2-Clause
+
+Module: option@0.2.4
+License: BSD-2-Clause
+
+Module: process@0.11.9
+License: MIT
+
+Module: underscore@1.13.1
+License: MIT
+
+Module: xmlbuilder@10.0.0
+License: MIT
+
+jszip is used under the MIT option of its dual license.
