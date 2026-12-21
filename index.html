@@ -40,7 +40,7 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 .lecture{max-width:1040px;margin:0 auto}.lecture-visual{margin:0 auto 18px}.lecture .pic{width:100%;max-width:1040px}.lecture-slide{display:block;width:100%;max-width:none!important;max-height:none!important;cursor:zoom-in}.lecture-script{max-width:920px;margin:0 auto 30px;border-top:1px solid #ccc;padding:16px 4px 0;font-size:18px;line-height:1.8}.lecture-script p{margin:0 0 14px}
 @media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}}
 </style>
-<header><img src="logo.svg" alt="" width="34" height="34"><select id="pick" aria-label="논문 고르기"></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,application/pdf" multiple hidden><button id="more">설정</button><span id="tabs"></span><button id="talk">대화 시작</button></header>
+<header><img src="logo.svg" alt="" width="34" height="34"><select id="pick" aria-label="논문 고르기"></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden><button id="more">설정</button><span id="tabs"></span><button id="talk">대화 시작</button></header>
 <main id="stage" tabindex="0"></main><button id="back" aria-label="닫기" title="닫기" hidden>✕</button><dialog id="big"></dialog>
 <aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
@@ -926,9 +926,10 @@ async function guide(name) {
 // 맥: PDF를 올리면 바로 읽고, 소개와 쉬운 설명까지 만들어 띄운다.
 async function upload(files) {
   for (const f of files) {
-    if (!/\.pdf$/i.test(f.name)) { status(f.name + ': PDF만 올릴 수 있어요.'); continue; }
+    const docx = /\.docx$/i.test(f.name); if (!docx && !/\.pdf$/i.test(f.name)) { status(f.name + ': PDF나 Word(docx)만 올릴 수 있어요.'); continue; }
     status(f.name + ' 읽는 중…');
-    const r = await fetch('/upload/' + encodeURIComponent(f.name.normalize('NFC')), { method: 'POST', body: f }), j = await r.json().catch(() => ({}));
+    let body = f; if (docx) try { body = JSON.stringify(await readDocx(f, status)); } catch (e) { status(f.name + ': ' + e.message); continue; }  // docx는 브라우저에서 쪽 그림으로 그려 보낸다
+    const r = await fetch((docx ? '/import/' : '/upload/') + encodeURIComponent(f.name.replace(/\.docx$/i, '').normalize('NFC')), { method: 'POST', body }), j = await r.json().catch(() => ({}));
     if (!r.ok) { status(f.name + ': ' + (j.error || '올리지 못했습니다')); continue; }
     if (![...$('pick').options].some(o => o.value === j.name)) $('pick').append(el('option', 0, j.name)); $('pick').value = j.name; $('pick').hidden = false;
     await open_(j.name);
