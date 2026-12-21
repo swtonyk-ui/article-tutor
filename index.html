@@ -371,14 +371,14 @@ function setup() {
   d.append(el('p', 'kind', SOLO ? '키는 이 기기의 브라우저 안에만 저장되고 각 회사에만 보냅니다. 공용 컴퓨터에서는 넣지 마세요.' : '키는 이 맥의 API키.txt, Claude키.txt, OpenAI키.txt에만 저장됩니다.'));
   d.append(el('h2', 0, '보기'), $('auto'));
   if (SOLO) {
-    const f = el('input'), add = el('button', 'on', '논문 고르기'), said = el('p'); f.type = 'file'; f.multiple = true; f.accept = '.pdf,.json,application/pdf,application/json'; f.hidden = true; add.onclick = () => f.click();
+    const f = el('input'), add = el('button', 'on', '논문 고르기'), said = el('p'); f.type = 'file'; f.multiple = true; f.accept = '.pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json'; f.hidden = true; add.onclick = () => f.click();
     f.onchange = async () => {
       let last = '';
-      for (const x of f.files) try { said.textContent = x.name + ' 넣는 중…'; const p = /\.json$/i.test(x.name) ? JSON.parse(await x.text()) : await readPdf(x, m => said.textContent = m); if (!p.context || !p.imgs) throw Error('Article Tutor 파일이 아닙니다'); await store('put', p, last = p.title); }
+      for (const x of f.files) try { said.textContent = x.name + ' 넣는 중…'; const p = /\.json$/i.test(x.name) ? JSON.parse(await x.text()) : /\.docx$/i.test(x.name) ? await readDocx(x, m => said.textContent = m) : await readPdf(x, m => said.textContent = m); if (!p.context || !p.imgs) throw Error('Article Tutor 파일이 아닙니다'); await store('put', p, last = p.title); }
         catch (e) { said.textContent = x.name + ': ' + e.message; return; }
       navigator.storage?.persist?.(); localStorage.paper = last; location.reload();
     };
-    d.append(el('h2', 0, '논문 넣기'), el('p', 0, 'PDF나 맥에서 내보낸 파일을 고르세요. 이 기기 안에만 저장됩니다.'), add, f, said);
+    d.append(el('h2', 0, '논문 넣기'), el('p', 0, 'PDF, Word(docx), 맥에서 내보낸 파일을 고르세요. 이 기기 안에만 저장됩니다.'), add, f, said);
   } else if (P) d.append(el('h2', 0, '다른 기기로 보내기'), el('p', 0, '지금 연 논문을 해석과 사진까지 파일 하나로 저장합니다. 아이폰, 갤럭시, 윈도우에서 열 수 있습니다.'), button('내보내기', exportPaper));
   view = ''; $('stage').replaceChildren(d); $('stage').scrollTop = 0; mark('');
 }
@@ -421,13 +421,75 @@ async function readPdf(file, say) {
     lines.push(L); texts.push(text);
   }
   for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${k}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
+  return finish(file.name.replace(/\.pdf$/i, ''), n, alias, lines, imgs, texts);
+}
+function finish(title, n, alias, lines, imgs, texts) {
   const num = k => (k[0] === 't' ? 1e3 : 0) + parseInt(k.replace(/\D/g, ''));
   for (const [k, v] of Object.entries(alias).sort((a, b) => num(a[0]) - num(b[0]))) { delete alias[k]; alias[k] = v; }  // Fig 1, 2, 3… 순서로
   const full = texts.join('\n'); if (full.trim().length < 50 * n) throw Error('글자를 읽을 수 없습니다');
   const lecture = detectLecture(lines), sourceName = lecture ? '강의록' : '논문';
   const count = {}; for (const w of full.match(/\b(?:[A-Z]{2,6}|[A-Z][a-z]+-[A-Z][a-z]+|[a-z]{9,})\b/g) || []) count[w] = (count[w] || 0) + 1;
-  return { title: file.name.replace(/\.pdf$/i, '').normalize('NFC'), pages: n, lecture, alias, lines, imgs, vocab: Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 90),
+  return { title: title.normalize('NFC'), pages: n, lecture, alias, lines, imgs, vocab: Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 90),
     context: (`# ${sourceName} 원문\n` + texts.map((t, i) => `\n## p${i + 1}\n${t}`).join('\n')).slice(0, 240000) + '\n\n# 그림과 표가 있는 쪽\n' + Object.entries(alias).map(([k, a]) => `${k}=${a[0]}`).join(', ') };
+}
+// Word(docx): 압축을 풀어 글과 그림을 A4 쪽 그림 위에 다시 그린다. 그러면 PDF와 같은 길(글줄 위치, 그림 자르기, 번역)을 그대로 탄다.
+async function unzip(buf) {
+  const v = new DataView(buf), dec = new TextDecoder(), out = {}; let e = buf.byteLength - 22; while (e > 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e <= 0) throw Error('docx 파일이 아닙니다');
+  for (let i = 0, p = v.getUint32(e + 16, true); i < v.getUint16(e + 10, true); i++) {
+    const m = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true), name = dec.decode(new Uint8Array(buf, p + 46, nl));
+    const data = new Uint8Array(buf, off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), size);
+    out[name] = () => m ? new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer() : Promise.resolve(data.slice().buffer);
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return out;
+}
+async function readDocx(file, say) {
+  say(file.name + ' 읽는 중…');
+  const z = await unzip(await file.arrayBuffer()), xml = async n => new DOMParser().parseFromString(new TextDecoder().decode(await z[n]()), 'application/xml');
+  if (!z['word/document.xml']) throw Error('docx 파일이 아닙니다');
+  const rels = {}; if (z['word/_rels/document.xml.rels']) for (const r of (await xml('word/_rels/document.xml.rels')).getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = 'word/' + r.getAttribute('Target').replace(/^\/?word\//, '');
+  // 문단마다 [글, 제목인지, 그림 목록]. 표는 행마다 칸을 ' | '로 이은 한 줄.
+  const inFallback = x => { for (let a = x.parentElement; a; a = a.parentElement) if (a.localName === 'Fallback') return true; return false; };  // 같은 그림의 예비본은 한 번만
+  const items = [], kids = (n, name) => [...n.children].filter(c => c.localName === name);
+  const para = p => { let t = '', pics = [], bold = 0, runs = 0;
+    for (const x of p.getElementsByTagName('*')) { const k = x.localName;
+      if (k === 't') t += x.textContent; else if (k === 'tab' || k === 'br' || k === 'cr') t += ' '; else if (k === 'blip' && !inFallback(x)) { const id = x.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed'); if (rels[id]) pics.push(rels[id]); }
+      else if (k === 'r') { runs++; if ([...x.children].some(c => c.localName === 'rPr' && [...c.children].some(b => b.localName === 'b' && b.getAttribute('w:val') !== '0'))) bold++; } }
+    const st = p.getElementsByTagName('w:pStyle')[0]?.getAttribute('w:val') || '';
+    return [t.replace(/\s+/g, ' ').trim(), /^(heading|title|제목|\d$)/i.test(st) || runs && bold === runs && t.length < 90, [...new Set(pics)]]; };
+  for (const n of (await xml('word/document.xml')).getElementsByTagName('w:body')[0].children)
+    if (n.localName === 'p') items.push(para(n));
+    else if (n.localName === 'tbl') items.push(['', false, [], kids(n, 'tr').map(r => kids(r, 'tc').map(c => kids(c, 'p').map(p => para(p)[0]).join(' ')))]);
+  const W = 1240, H = 1754, M = 110, FS = 22, c = el('canvas'), g = c.getContext('2d'), imgs = {}, lines = [], texts = [], alias = {}; c.width = W; c.height = H;
+  let y = H, L, T, pg = 0;
+  const flush = () => { if (pg) { imgs[`p${pg}.jpg`] = c.toDataURL('image/jpeg', .85); lines.push(L); texts.push(T); } };
+  const page = () => { flush(); pg++; L = []; T = ''; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); y = M + 40; };
+  const wrap = (t, w) => { const out = []; let cur = '';
+    for (const tok of t.match(/\S+\s*/g) || []) { if (!cur || g.measureText(cur + tok).width <= w) cur += tok; else { out.push(cur.trimEnd()); cur = tok; }
+      while (g.measureText(cur.trimEnd()).width > w) { let k = cur.length - 1; while (k > 1 && g.measureText(cur.slice(0, k)).width > w) k--; out.push(cur.slice(0, k)); cur = cur.slice(k); } }
+    if (cur.trim()) out.push(cur.trimEnd()); return out; };
+  let afterPic = false, lastImg = null, table = null; const byPic = new Set(), box = {};  // box: docx에서 그린 그림·표 자리(자를 때 그대로 쓴다)
+  for (const [t, head, pics, rows] of items) {
+    if (rows) {  // 표: 칸마다 제자리에 줄바꿈해 그린다. 첫 칸은 넓게.
+      const fs = FS * .85, cols = Math.max(...rows.map(r => r.length)), cw = (W - 2 * M) / (cols + 1), xs = i => M + (i && cw * (i + 1)); g.font = `${fs}px -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`; g.fillStyle = '#000';
+      for (const r of rows) { const cells = r.map((x, i) => wrap(x, (i ? cw : cw * 2) - 12)), h = Math.max(1, ...cells.map(c => c.length)) * fs * 1.4;
+        if (y + h > H - M) page(); cells.forEach((c, i) => c.forEach((x, j) => { const yy = y + j * fs * 1.4; g.fillText(x, xs(i), yy); L.push([xs(i) / W, yy / H, (xs(i) + g.measureText(x).width) / W, (yy + fs * 1.15) / H, x + '\n']); }));
+        T += r.join(' | ') + '\n'; y += h + fs * .35; }
+      if (table?.[1] === pg) box[table[0]] = [M / W - .01, table[2] - .005, 1 - M / W + .01, y / H, table[3]]; table = null;
+      y += FS * 2.5; continue; }
+    if (pics.length) afterPic = true;
+    for (const f of pics) { const b = await createImageBitmap(new Blob([await z[f]?.()])).catch(() => null); if (!b) continue;
+      const k = Math.min(1, (W - 2 * M) / b.width, H * .6 / b.height), w = b.width * k, h = b.height * k; if (y + h > H - M) page(); g.drawImage(b, (W - w) / 2, y, w, h); lastImg = [pg, (W - w) / 2 / W, y / H, (W + w) / 2 / W, (y + h) / H]; y += h + FS; }
+    if (!t) continue;
+    const fs = head ? FS * 1.35 : FS; g.font = `${head ? 'bold ' : ''}${fs}px -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`; g.fillStyle = '#000'; g.textBaseline = 'top';
+    const ls = wrap(t, W - 2 * M), cap = FIGLINE.exec(t) || /^\s*(Fig(?:ure)?\.?)\s*(\d+)[a-h]\b/.exec(t), key = cap && (/^t/i.test(cap[1]) ? 'table' : 'fig') + cap[2];
+    if (cap && !afterPic) { y += FS * 2.5; if (/^t/i.test(cap[1]) && y > H * .5) page(); }  // 표·그림 제목 앞은 띄우고, 표는 쪽 아래쪽에서 시작하지 않는다
+    ls.forEach((x, i) => { if (y + fs * 1.5 > H - M) page(); if (!i && cap && (!alias[key] || afterPic && !byPic.has(key))) { alias[key] = afterPic && lastImg ? [`p${lastImg[0]}`, lastImg[4]] : [`p${pg}`, y / H]; if (afterPic) byPic.add(key); if (afterPic && lastImg) box[key] = [...lastImg.slice(1), t]; else if (key[0] === 't') table = [key, pg, y / H, t]; }  // 그림 바로 밑 설명글을 앞쪽 'Figure legends' 목록보다 먼저
+      g.fillText(x, M, y); L.push([M / W, y / H, (M + g.measureText(x).width) / W, (y + fs * 1.15) / H, x + '\n']); y += fs * 1.5; });
+    T += t + '\n'; y += fs * (head ? 1.2 : .9); afterPic = false;
+  }
+  flush(); c.width = 0; if (!lines.length) throw Error('글자를 읽을 수 없습니다');
+  return Object.assign(finish(file.name.replace(/\.docx$/i, ''), lines.length, alias, lines, imgs, texts), { box });
 }
 // 아이폰에는 ego lite가 없으므로 Wikimedia Commons에서 찾는다.
 async function commons(query) {
@@ -505,8 +567,8 @@ function panelOf(page, b, raw, letter) {
   return [b[0] + u[0] / W, b[1] + u[1] / H, b[0] + u[2] / W, b[1] + u[3] / H];
 }
 function cropped(page, L, k, y, letter) {
-  const raw = L; L = joined(L); const b = figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
-  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } else { const t = /^table/.test(k), f = fit(page, b, L, t) || b.under && fit(page, b.under, L); if (f) { b.splice(0, 4, ...f); b.mask = f.mask; } } const q = letter && panelOf(page, b, raw, letter) || b; pic.src = cut(page, q[0] * W, q[1] * H, (q[2] - q[0]) * W, (q[3] - q[1]) * H, 2400, q === b && b.mask); };
+  const raw = L; L = joined(L); const fixed = P.box?.[k], b = fixed ? Object.assign(fixed.slice(0, 4), { words: fixed[4] }) : figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
+  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (fixed) ; else if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } else { const t = /^table/.test(k), f = fit(page, b, L, t) || b.under && fit(page, b.under, L); if (f) { b.splice(0, 4, ...f); b.mask = f.mask; } } const q = letter && panelOf(page, b, raw, letter) || b; pic.src = cut(page, q[0] * W, q[1] * H, (q[2] - q[0]) * W, (q[3] - q[1]) * H, 2400, q === b && b.mask); };
   page.complete && page.naturalWidth ? draw() : page.addEventListener('load', draw);
   pic.alt = name; pic.onclick = () => enlarge(pic.src);
   const words = b.words || '', d = withAsk(pic, pic, name, words);
