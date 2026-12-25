@@ -37,7 +37,7 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 #big img{max-width:100vw;max-height:100dvh}}
 </style>
 <style>
-.fix{margin:8px 0 4px;padding:8px 10px;border-left:3px solid #1a7f37;background:#f3faf4}.fix b{display:block;font-size:13px;color:#1a7f37}.fix p{margin:4px 0}.fix .why{font-size:14px;color:#444}
+.fix{margin:8px 0 4px;padding:8px 10px;border-left:3px solid #1a7f37;background:#f3faf4}.fix b{display:block;font-size:13px;color:#1a7f37}.fix p{margin:4px 0}.fix .why{font-size:14px;color:#444}.fix .orig{color:#777;text-decoration:line-through;text-decoration-color:#c33}
 .lecture{max-width:1040px;margin:0 auto}.lecture-visual{margin:0 auto 18px}.lecture .pic{width:100%;max-width:1040px}.lecture-slide{display:block;width:100%;max-width:none!important;max-height:none!important;cursor:zoom-in}.lecture-script{max-width:920px;margin:0 auto 30px;border-top:1px solid #ccc;padding:16px 4px 0;font-size:18px;line-height:1.8}.lecture-script p{margin:0 0 14px}
 @media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}}
 </style>
@@ -237,11 +237,12 @@ const STYLE = `읽는 사람은 영상의학과 전공의다. 동료 의사에�
 `;
 const tutorStyle = () => STYLE.replaceAll('논문', modeWord());
 // 검토 모드: 내 원고일 때 드래그·질문에 수정안도 받는다. docx로 넣은 것은 처음부터 켜 둔다.
-const reviewing = () => !!P && (localStorage['review:' + P.title] ?? (P.box ? 'on' : 'off')) === 'on';
+let reviewing = () => false;  // 드래그 설명 창의 '고쳐 쓰기'를 누를 때만 잠깐 켠다
 // 기록: 드래그 설명, 질문 답, 수정안을 기기에 남긴다(파일로 저장·불러오기 가능)
 const notesOf = t => { try { return JSON.parse(localStorage['notes:' + t] || '[]'); } catch { return []; } };
 function addNote(n) { const all = [...notesOf(P.title), { ...n, at: new Date().toISOString() }].slice(-500); try { localStorage['notes:' + P.title] = JSON.stringify(all); } catch {} }
-const fixBox = j => { const d = el('div', 'fix'); d.append(el('b', 0, '수정안'), el('p', 0, j.fix)); if (j.why) d.append(el('p', 'why', j.why)); d.append(button('복사', () => navigator.clipboard?.writeText(j.fix).then(() => status('수정안을 복사했습니다.')))); return d; };
+const WANTS_FIX = /어색|고쳐|고칠|수정|다듬|교정|첨삭|더 ?(낫|좋|자연)|자연스럽|표현|문법|매끄|rewrite|revis|polish|proofread/i;  // 이런 질문은 더 정확한 모델로 (검토로 답할지는 모델이 질문마다 정한다)
+const fixBox = j => { const d = el('div', 'fix'); if (j.orig) d.append(el('p', 'orig', j.orig)); d.append(el('b', 0, '수정안'), el('p', 0, j.fix)); if (j.why) d.append(el('p', 'why', j.why)); d.append(button('복사', () => navigator.clipboard?.writeText(j.fix).then(() => status('수정안을 복사했습니다.')))); return d; };
 // 이 논문의 번역, 기록, 사진, 읽던 자리를 파일 하나로
 const memoryOf = t => ({ app: 'Article Tutor 기록', title: t, notes: notesOf(t), review: localStorage['review:' + t] ?? null, pos: localStorage['pos:' + t] ?? null, photos: localStorage['photos:' + t] ?? null,
   ko: Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('ko:' + t + ':')).map(k => [k.slice(k.lastIndexOf(':') + 1), localStorage[k]])) });
@@ -393,8 +394,7 @@ function setup() {
   }
   d.append(el('p', 'kind', SOLO ? '키는 이 기기의 브라우저 안에만 저장되고 각 회사에만 보냅니다. 공용 컴퓨터에서는 넣지 마세요.' : '키는 이 맥의 API키.txt, Claude키.txt, OpenAI키.txt에만 저장됩니다.'));
   d.append(el('h2', 0, '보기'), $('auto'));
-  if (P) { const rv = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = reviewing(); box.onchange = () => localStorage['review:' + P.title] = box.checked ? 'on' : 'off';
-    rv.append(box, ' 검토 모드: 드래그하거나 질문하면 수정안도 받기 (내 원고용)'); d.append(rv);
+  if (P) {
     const n = notesOf(P.title).length, said = el('p', 'kind'), f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.hidden = true;
     f.onchange = async () => { try { const m = JSON.parse(await f.files[0].text()); if (m.app !== 'Article Tutor 기록') throw Error('기록 파일이 아닙니다'); restoreMemory(m, P.title); said.textContent = `불러왔습니다. 기록 ${notesOf(P.title).length}개.`; asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); } catch (e) { said.textContent = '불러오지 못했습니다: ' + e.message; } };
     d.append(el('h2', 0, '기록'), el('p', 0, `이 ${modeWord()}에서 받은 설명, 답, 수정안 ${n}개와 한글 번역이 이 기기에 저장되어 있습니다.`),
@@ -752,6 +752,7 @@ async function openTip(text, around, look, under = false) {
     const key = (reviewing() ? 'r' : '') + under + text, j = !look && asked.get(key) || await (look ? explainImage(look, around) : explainText(text.slice(0, 1500), around, under && document.querySelectorAll('.tip').length - 1)); if (!look) asked.set(key, j); if (!t.isConnected) return;
     out.textContent = j.text; if (j.fix) t.append(fixBox(j)); toTop(t);
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
+    if (!look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
     if (j.query) t.append(photoButton(j.query));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs); else if (j.ref) answerWithPapers(look ? j.text : `${text.slice(0, 300)}: ${j.text}`, j.ref).then(r => add(j.refs = r), () => {});
@@ -760,7 +761,7 @@ async function openTip(text, around, look, under = false) {
 }
 // 기록 보기: 지금까지 받은 설명과 수정안을 오른쪽(휴대폰은 아래) 칸에 다시 펼친다
 function showNotes() {
-  const ns = notesOf(P.title); hideTip(); $('log').replaceChildren(...(ns.length ? ns : [{ q: '', a: '아직 기록이 없습니다.' }]).map(n => { const t = el('div', 'tip'); if (n.q) t.append(el('b', 0, n.q)); t.append(el('p', 0, n.a)); if (n.fix) t.append(fixBox(n)); if (n.at) t.append(el('p', 'kind', new Date(n.at).toLocaleString('ko-KR') + (n.k === 'chat' ? ' · 질문' : ''))); return t; }));
+  const ns = notesOf(P.title); hideTip(); $('log').replaceChildren(...(ns.length ? ns : [{ q: '', a: '아직 기록이 없습니다.' }]).map(n => { const t = el('div', 'tip'); if (n.q) t.append(el('b', 0, n.q)); t.append(el('p', 0, n.a)); if (n.fixes?.length) n.fixes.forEach(x => t.append(fixBox(x))); else if (n.fix) t.append(fixBox(n)); if (n.at) t.append(el('p', 'kind', new Date(n.at).toLocaleString('ko-KR') + (n.k === 'chat' ? ' · 질문' : ''))); return t; }));
   sheetUp(true); $('log').scrollTop = $('log').scrollHeight;
 }
 // 그림과 사진 모서리의 설명 단추
@@ -908,8 +909,9 @@ async function chat(t) {
   const line = (who, x) => { const p = el('p', who, x); $('log').append(p); return p; }, mine = P;
   moved = false; sheetUp(true); const asking = line('me', t), up = () => toTop(asking); const out = line('ai', '생각하는 중…'), under = el('div'), shown = quickShow(t); $('log').append(under); up();
   try {
-    const rv = reviewing(), a = await gemini(rv ? EXACT : FAST, tutorStyle() + (rv ? `질문자는 이 원고의 저자이고 투고 전에 원고를 고치려 한다. 심사자이자 공동 저자처럼 답한다. 고쳐 달라거나 더 나은 표현, 구성, 논리를 물으면 fix에 그대로 바꿔 넣을 수 있는 글(원고와 같은 언어, 뜻과 수치는 그대로, 없는 결과를 지어내지 않음)을 쓰고, 아니면 fix는 빈 문자열.
-` : '') + `아래 ${modeWord()}에 대한 질문에 답한다. 답부터 쓰고 1~4문장으로 끝낸다. 문장은 반드시 "-습니다"로 끝낸다. ${modeWord()}에 없는 내용은 "${modeWord()}에는 없고 일반적인 지식으로는"이라고 밝힌다. s093, p3 같은 번호는 글에 쓰지 않는다.
+    const rv = WANTS_FIX.test(t), a = await gemini(rv ? EXACT : FAST, tutorStyle() + `질문이 원고의 표현, 문장, 문법, 구성, 논리를 평가하거나 고쳐 달라는 것이면 꼼꼼한 심사자이자 영어 교정자로 답한다. "괜찮다", "표준적이다" 같은 막연한 평가로 끝내지 않는다. 원고에서 실제로 어색하거나 모호하거나 장황하거나 일관되지 않은 문장을 찾아 fixes에 3~6개 쓴다(특정 부분을 물으면 그 부분만). orig는 원고 문장을 한 글자도 바꾸지 않고 그대로, fix는 그 자리에 바로 바꿔 넣을 고친 문장(원고와 같은 언어, 뜻·수치·인용 번호는 그대로, 원고에 없는 결과를 지어내지 않음), why는 고친 이유 한 문장. 정말 고칠 곳이 없을 때만 fixes를 비우고 text에 그 근거를 쓴다. 이런 질문이면 text는 전체 평가 1~3문장이고 image는 빈 문자열.
+그 밖의 질문이면 fixes는 빈 배열로 두고 아래 규칙대로 답한다.
+아래 ${modeWord()}에 대한 질문에 답한다. 답부터 쓰고 1~4문장으로 끝낸다. 문장은 반드시 "-습니다"로 끝낸다. ${modeWord()}에 없는 내용은 "${modeWord()}에는 없고 일반적인 지식으로는"이라고 밝힌다. s093, p3 같은 번호는 글에 쓰지 않는다.
 show: ${modeWord()}의 그림이나 표, 특정 대목을 보여 달라고 하거나 그 그림이나 표 자체를 물을 때만 띄울 id(${P.pages ? 'intro, ' + Object.keys(P.sections).concat(Object.keys(P.alias)).join(', ') + ', p1~p' + P.pages : 'intro, ' + Object.keys(P.sections).join(', ') + ', fig1a, fig1b, fig2, fig3, table1~table4, s093 같은 문장 번호'}). 없으면 빈 문자열.
 image: 용어, 질환, 해부학, 수술, 영상 소견이 무엇인지 묻거나 사진을 원하면 참고 사진을 찾을 짧은 영어 의학 검색어. 아니면 빈 문자열. 미발표 수치와 개인정보는 넣지 않는다.
 reference: 답이 ${modeWord()} 밖의 의학 지식을 담고 있거나 근거, 출처를 요구하면, 확인할 주장을 앞뒤 대화 없이도 뜻이 통하는 한 문장으로 쓴다(예: "CT에서 phytobezoar가 공기 방울이 섞인 덩어리로 보인다"). ${modeWord()} 안의 내용만으로 답했으면 빈 문자열. 미발표 수치와 개인정보는 넣지 않는다.
@@ -920,10 +922,11 @@ ${P.context}
 ${talk.slice(-8).map(x => x.q + '\n→ ' + x.a).join('\n')}
 
 # 질문
-${t}`, OBJ({ text: STR, show: STR, image: STR, reference: STR, ...(rv ? { fix: STR } : {}) }));
+${t}`, OBJ({ text: STR, show: STR, image: STR, reference: STR, fixes: ARR(OBJ({ orig: STR, fix: STR, why: STR })) }));
     if (P !== mine) return;
-    out.textContent = a.text; if (a.fix) under.append(fixBox(a)); up();
-    talk.push({ q: t, a: a.text }); addNote({ k: 'chat', q: t, a: a.text, fix: a.fix || '' });
+    const fixes = (a.fixes || []).filter(x => x.fix && x.fix !== x.orig); if (fixes.length) a.image = '';  // 검토 답에는 사진을 붙이지 않는다
+    out.textContent = a.text; for (const x of fixes) under.append(fixBox(x)); up();
+    talk.push({ q: t, a: a.text + fixes.map(x => `\n- ${x.orig} → ${x.fix}`).join('') }); addNote({ k: 'chat', q: t, a: a.text, fix: fixes.map(x => x.fix).join('\n'), fixes });
     if (!shown && a.show) show(a.show);
     if (a.image) logPhoto(a.image, under, up);
     if (a.reference) { const r = await answerWithPapers(a.reference); if (P !== mine) return; if (r.length) under.append(refList(r, true)); else if (/근거|출처|문헌|reference/i.test(t)) under.append(el('div', 'refs', '초록에서 직접 뒷받침하는 문장을 찾지 못했습니다.')); up(); }
