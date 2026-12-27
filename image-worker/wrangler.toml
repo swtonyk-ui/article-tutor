@@ -1,0 +1,7 @@
+name = "article-tutor-images"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://article.euihak.com"
+ALLOW_LOCALHOST = "false"
