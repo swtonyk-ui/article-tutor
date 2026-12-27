@@ -6,6 +6,7 @@ const MAX_QUERY_LEN = 120;
 const MAX_IMG_BYTES = 5 * 1024 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = 60;
+const AI_RATE_LIMIT_MAX = 12;
 const CACHE_TTL_SEC = 3600;
 
 // Tier 1: 영상의학·의학 아틀라스·공식 의학 아카이브 (최우선)
@@ -54,19 +55,19 @@ const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'i
 // Isolate-local rate limiter (DB 없이 남용 방지)
 const rateBuckets = new Map();
 
-function checkRateLimit(ip, now = Date.now()) {
-  if (!ip) return true;
+function checkRateLimit(key, max = RATE_LIMIT_MAX, now = Date.now()) {
+  if (!key) return true;
   if (rateBuckets.size > 5000) {
     for (const [k, v] of rateBuckets) {
       if (now >= v.resetAt) rateBuckets.delete(k);
     }
   }
-  const cur = rateBuckets.get(ip);
+  const cur = rateBuckets.get(key);
   if (!cur || now >= cur.resetAt) {
-    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    rateBuckets.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     return true;
   }
-  if (cur.count >= RATE_LIMIT_MAX) return false;
+  if (cur.count >= max) return false;
   cur.count += 1;
   return true;
 }
@@ -612,7 +613,7 @@ async function handleAi(request, env, origin) {
 
   // 1) Gemini 무료 티어 연동 (wrangler secret put GEMINI_API_KEY 설정 시 기본 사용)
   const wantsCf = reqModel.startsWith('@cf/');
-  const isSample = Boolean(body?.sample) || /PMC7183518|pancreatic ductal adenocarcinoma.*CC BY 4\.0/i.test(prompt);
+  const isSample = /PMC7183518|pancreatic ductal adenocarcinoma.*CC BY 4\.0|isoattenuating PDAC|uncinate process PDAC|teardrop sign/i.test(prompt);
   if (!wantsCf && env?.GEMINI_API_KEY) {
     if (env?.FREE_AI_SAMPLE_ONLY === 'true' && !isSample) {
       return json({ error: '무료 Gemini 체험은 샘플 논문에서만 제공됩니다. 본인 PDF 분석은 설정에서 본인 API 키를 연결해 주세요.' }, 403, origin);
@@ -689,12 +690,15 @@ export default {
     }
 
     const ip = request.headers.get('CF-Connecting-IP') || '';
-    if (!checkRateLimit(ip)) {
+    if (!checkRateLimit(ip ? 'g:' + ip : '', RATE_LIMIT_MAX)) {
       return json({ error: 'Rate limit exceeded', images: [] }, 429, origin, { 'Retry-After': '60' });
     }
 
     if (url.pathname === '/ai') {
       if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
+      if (!checkRateLimit(ip ? 'ai:' + ip : '', AI_RATE_LIMIT_MAX)) {
+        return json({ error: '요청이 너무 빠릅니다. 잠시 후 다시 시도해 주세요.' }, 429, origin, { 'Retry-After': '60' });
+      }
       return handleAi(request, env, origin);
     }
 
