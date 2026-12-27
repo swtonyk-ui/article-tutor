@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://cdn.ncbi.nlm.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org https://*.workers.dev https://tse1.mm.bing.net https://tse2.mm.bing.net https://tse3.mm.bing.net https://tse4.mm.bing.net">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://cdn.ncbi.nlm.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org https://*.workers.dev https://tse1.mm.bing.net https://tse2.mm.bing.net https://tse3.mm.bing.net https://tse4.mm.bing.net">
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template:auto auto 1fr/1fr 360px;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;background:#fff;word-break:keep-all}
 body.empty{grid-template:auto 1fr/1fr}body.empty aside,body.empty #talk,body.empty #nav{display:none}
@@ -167,7 +167,8 @@ function easy(o) {
 const enlarge = (url, fallback) => { const im = el('img'); im.referrerPolicy = 'no-referrer'; if (fallback && fallback !== url) im.dataset.thumb = fallback; im.onerror = () => { im.onerror = null; if (fallback) im.src = fallback; }; im.src = url; $('big').replaceChildren(im); $('big').showModal(); };
 $('big').onclick = () => $('big').close();
 const whenSeen = (x, f) => { const o = new IntersectionObserver(e => { if (e.some(v => v.isIntersecting)) { o.disconnect(); f(); } }); o.observe(x); };
-const outside = (t, url) => { const a = el('a', 0, t); a.href = url; a.target = '_blank'; a.rel = 'noreferrer'; return a; };
+const safeUrl = u => { try { const p = new URL(String(u || '')); return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : ''; } catch { return ''; } };
+const outside = (t, url) => { const h = safeUrl(url); if (!h) return el('span', 0, t); const a = el('a', 0, t); a.href = h; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
 // 사진 한 장. 손으로 고른 것(imgs)이 있으면 그것을, 없으면 찾아서 그 자리에 띄운다.
 function photo(q, imgs, changed = () => {}) {
   const f = el('figure', 'photo'), note = t => { f.replaceChildren(el('figcaption', 0, t)); changed(); }; let i = 0, all; const mine = P;
@@ -618,12 +619,15 @@ why는 고친 이유 한 문장. query와 ref는 빈 문자열.
 원고 제목: ${P.title}
 드래그한 부분: ${text}
 주변 글: ${around}`, OBJ({ text: STR, fix: STR, why: STR, query: STR, ref: STR }))
-  : gemini(FAST, tutorStyle() + `사용자가 ${modeWord()}을 읽다가 드래그한 말을 설명한다. text는 1~3문장: 무슨 뜻인지, 이 문맥에서 왜 나왔는지 핵심 사실만 쓴다. 긴 문장을 드래그했으면 핵심만 풀어 쓴다.
-query는 이해를 도울 참고 사진을 찾을 짧은 영어 의학 검색어(2~3단어)다. 반드시 가장 시각적인 핵심 해부학 구조·질환·영상 소견을 풀어서 쓴 영어 명사로 적고, 약어(PDAC, SMA, MPD 등)는 단독으로 쓰지 않는다. 해부학 구조, 질환, 영상 소견, 수술·시술, 기구, 임상 징후가 조금이라도 포함되면 반드시 채운다. 순수 일반어·접속사·통계 숫자만 있을 때만 빈 문자열. ${modeWord()}의 미발표 수치는 넣지 않는다.
-ref는 이 설명의 근거를 PubMed에서 찾을 영어 검색어다. 핵심 의학 용어 2~4개만 띄어 쓴다. 의학적 개념이 아니거나 근거가 필요 없는 말이면 빈 문자열.
+  : gemini(FAST, tutorStyle() + `사용자가 ${modeWord()}을 읽다가 드래그한 말("${text.slice(0, 120)}")만 콕 집어 설명한다.
+- 반드시 드래그한 단어·표현 그 자체의 뜻부터 첫 문장에서 바로 답한다(예: 일반 영어 단어면 그 단어의 정확한 한국어 뜻과 이 문장 안에서의 역할, 의학 용어면 그 용어의 정의).
+- 주변 글은 문맥 참고용일 뿐이다. 주변 문장이나 문단 전체를 요약하거나 되풀이하지 않는다. 같은 문단의 다른 단어를 골랐을 때도 항상 다른 답이 나와야 한다.
+- text는 1~3문장(짧은 단어면 1~2문장). 긴 문장을 드래그했을 때만 핵심을 풀어 쓴다.
+- query는 드래그한 말 자체가 해부학 구조·질환·영상 소견·수술·기구·임상 징후일 때만 풀어서 쓴 영어 의학 검색어(2~3단어, 약어 단독 금지)를 채운다. 드래그한 말이 일반 영어 어휘(예: contingency, assessed, era)·접속사·통계 숫자이면 주변 글에 의학 용어가 있더라도 query는 반드시 빈 문자열로 둔다. ${modeWord()}의 미발표 수치는 넣지 않는다.
+- ref는 드래그한 말 자체가 의학적 근거가 필요한 개념일 때만 PubMed 영어 검색어 2~4단어, 일반 어휘나 문법 표현이면 반드시 빈 문자열.
 ${modeWord()} 제목: ${P.title}
 드래그한 말: ${text}
-주변 글: ${around}`, OBJ({ text: STR, query: STR, ref: STR }));
+주변 글(문맥 참고용): ${around}`, OBJ({ text: STR, query: STR, ref: STR }));
 const explainImage = (look, around) => gemini(FAST, tutorStyle() + `첨부한 그림을 설명한다. text는 2~4문장: 무엇이 보이는지, 영상이면 어떤 검사와 단면이고 해당 구조나 소견이 무엇인지, 그래프면 축과 읽는 법과 의미.
 실제로 보이는 것과 아래 설명글에 있는 것만 말한다. 화살표나 글자 표시가 가리키는 것은 설명글과 맞춰 본다. 알아볼 수 없거나 확실하지 않으면 추측하지 말고 그렇다고 쓴다.
 query는 이 영상의 핵심 해부학·질환·소견의 참고 사진을 찾을 짧은 영어 의학 검색어(2~3단어, 약어는 풀어서 씀)다. 웬만하면 채우고, 순수 그래프·표일 때만 빈 문자열. ref는 설명의 근거를 PubMed에서 찾을 영어 의학 용어 2~4개, 필요 없으면 빈 문자열. 미발표 수치와 개인정보는 넣지 않는다.
@@ -1602,14 +1606,14 @@ function sampleGlossary(text, around = '', under = false) {
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   const stripKo = s => s.replace(/(에서|으로|이나|이며|이고|입니다|이다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/g, '').trim();
   const qRaw = norm(text), q = stripKo(qRaw) || qRaw;
-  const fmt = v => ({ text: (under && v.deeper) ? v.deeper : v.text, query: v.query || '', imgs: v.imgs || null });
+  const fmt = (v, exact = false) => ({ text: (under && v.deeper) ? v.deeper : v.text, query: v.query || '', imgs: v.imgs || null, exact });
   // 1) 93개 1·2차 의학 용어 사전 (긴 키워드 우선 매칭, 한국어 조사 제거)
   if (q && P.glossary) {
-    if (P.glossary[qRaw]) return fmt(P.glossary[qRaw]);
-    if (P.glossary[q]) return fmt(P.glossary[q]);
+    if (P.glossary[qRaw]) return fmt(P.glossary[qRaw], true);
+    if (P.glossary[q]) return fmt(P.glossary[q], true);
     const entries = Object.entries(P.glossary).sort((a, b) => b[0].length - a[0].length);
     for (const [k, v] of entries) {
-      if (qRaw.includes(k) || q.includes(k) || (q.length >= 2 && k.includes(q))) return fmt(v);
+      if (qRaw.includes(k) || q.includes(k) || (q.length >= 2 && k.includes(q))) return fmt(v, true);
     }
   }
   // 2) 본문·그림·표 전체 문장별 해설 매칭 (어느 문장을 드래그해도 즉시 대응)
@@ -1644,7 +1648,7 @@ function sampleFigureNote(name) {
   if (!f) return null;
   const ko = [...(f.s || []).map(s => s.ko).filter(Boolean), ...(f.easy?.p || [])].join(' ');
   const imgKey = id === 'fig1' ? ['pmc1', 'pancreas'] : id === 'fig2' ? ['pmc2', 'us_mpd'] : ['pmc3', 'ra_stage', 'rg_abut'];
-  return ko ? { text: ko, query: 'pancreatic ductal adenocarcinoma CT', imgs: imgKey } : null;
+  return ko ? { text: ko, query: 'pancreatic ductal adenocarcinoma CT', imgs: imgKey, exact: true } : null;
 }
 async function openTip(text, around, look, under = false) {
   if (under && tip && tip.querySelector('b')?.textContent === text) return;
@@ -1672,8 +1676,8 @@ async function openTip(text, around, look, under = false) {
     out.textContent = j.text; if (j.fix) t.append(fixBox(j)); toTop(t);
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
     if (canRewrite() && !look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
-    const photoQ = (j.query || (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
-    const presetImgs = !j.fix ? (j.imgs || sampleHit?.imgs || null) : null;
+    const photoQ = (j.query ?? (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
+    const presetImgs = !j.fix ? (j.imgs || (photoQ && sampleHit?.exact ? sampleHit.imgs : null)) : null;
     if (photoQ || presetImgs?.length) t.append(photoButton(photoQ, presetImgs, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom && t.getBoundingClientRect().top > log.getBoundingClientRect().top) log.scrollTop += Math.min(ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 12, t.getBoundingClientRect().top - log.getBoundingClientRect().top); }));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs);
