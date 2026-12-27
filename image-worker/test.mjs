@@ -154,6 +154,14 @@ async function run() {
       body: JSON.stringify({ model: '@cf/unknown/evil-model', prompt: 'hi' }),
     }), mockEnv);
     assert.equal(calledModel, '@cf/qwen/qwen3.8-27b');
+
+    // FREE_AI_SAMPLE_ONLY blocks non-sample PDF requests on free Gemini tier
+    const blockedNonSample = await worker.fetch(new Request('https://w.example/ai', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gemini-3.5-flash-lite', prompt: 'My private unpublished manuscript', sample: false }),
+    }), { ...ENV, GEMINI_API_KEY: 'dummy-key', FREE_AI_SAMPLE_ONLY: 'true' });
+    assert.equal(blockedNonSample.status, 403);
   }
 
   // 7. Live end-to-end smoke test (unless --offline)
