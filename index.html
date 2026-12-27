@@ -2126,7 +2126,7 @@ addEventListener('drop', e => { e.preventDefault(); if (e.target.closest?.('.dro
   $('pick').replaceChildren(...r.papers.map(n => el('option', 0, n)));
   $('pick').hidden = !r.papers.length;
   $('pick').onchange = e => { open_(e.target.value); e.target.blur(); };
-  if (!r.papers.length || (SOLO && !hasKey())) return welcome();
+  if (SOLO || !r.papers.length) return welcome();
   const name = r.papers.includes(localStorage.paper) ? localStorage.paper : r.papers[0];
   if (name) { $('pick').value = name; await open_(name); if (!P?.intro) return; }
   status(r.errors.length ? '읽지 못한 파일: ' + r.errors.join(', ') : '');
