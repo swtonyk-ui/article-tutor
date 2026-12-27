@@ -769,8 +769,8 @@ const AI_TABS = [
       { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료 · 초고속 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
       { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료 · 한국어 · 텍스트)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
       { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
-      { id: 'worker:@cf/google/gemma-4-26b-a4b-it', label: 'Cloudflare AI · Gemma 4 26B 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-4-26b-a4b-it' },
-      { id: 'worker:@cf/qwen/qwen3.8-27b', label: 'Cloudflare AI · Qwen 3.8 27B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/qwen/qwen3.8-27b' },
+      { id: 'worker:@cf/google/gemma-3-12b-it', label: 'Cloudflare AI · Gemma 3 12B 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-3-12b-it' },
+      { id: 'worker:@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'Cloudflare AI · Mistral Small 3.1 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/mistralai/mistral-small-3.1-24b-instruct' },
     ],
     freeNote: '무료 티어(OpenRouter :free · Groq · Gemini 무료 프록시)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI(Zero Data Retention)를 권장합니다.',
     paidNote: 'Cloudflare Workers AI(일 10,000 Neurons 무료, 외부 API 키 불필요)는 Zero Data Retention 정책으로 입력을 학습에 쓰지 않습니다.',
@@ -1730,9 +1730,9 @@ async function openTip(text, around, look, under = false) {
   t.lastChild.className = 'x'; t.lastChild.setAttribute('aria-label', '닫기'); moved = false; $('log').append(t); sheetUp(true); toTop(t);
   try {
     const key = (reviewing() ? 'r' : '') + under + text;
-    let j = !look && asked.get(key);
     const exactSample = (!look && P?.sample) ? sampleGlossaryExact(text, under) : null;
-    if (!j && exactSample && SOLO && !savedKeys().length) j = exactSample;
+    let j = (exactSample && SOLO && !savedKeys().length) ? exactSample : (!look && asked.get(key));
+    if (j && /[\u4E00-\u9FFF]/.test(j.text || '')) j = null;
     if (!j && !hasKey()) {
       out.textContent = '실시간 AI 설명을 보려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
       t.append(button('AI 연결하기', () => { hideTip(); setup(); }));
@@ -2027,7 +2027,7 @@ async function open_(name) {
   if (!P) return welcome();
   if (P.sample && (P.v || 0) < 6) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 6) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
-  localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat').slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
+  localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat' && !/[\u4E00-\u9FFF]/.test(n.a || '')).slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key && !/[\u4E00-\u9FFF]/.test(n.a || '')).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();
   // 그림을 미리 전부 받아 두어 부르면 바로 뜨게 한다.
   preload = (P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img)).map(f => { const im = new Image(); im.src = src(f); return im; });

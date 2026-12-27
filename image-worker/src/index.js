@@ -543,9 +543,9 @@ async function handleImageProxy(url, origin) {
 }
 
 export const WORKER_AI_MODELS = new Set([
-  '@cf/google/gemma-4-26b-a4b-it',
-  '@cf/qwen/qwen3.8-27b',
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  '@cf/google/gemma-3-12b-it',
+  '@cf/mistralai/mistral-small-3.1-24b-instruct',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
 ]);
 
 export const GEMINI_FREE_MODELS = new Set([
@@ -629,50 +629,51 @@ async function handleAi(request, env, origin) {
     }
   }
 
-  // 2) Cloudflare Workers AI (외부 키 0개 · Google Gemma 4 26B A4B 기본: 빠르고 한국어 정확 + 한자 혼입 없음)
+  // 2) Cloudflare Workers AI (외부 키 0개 · 비추론 빠른 모델 Google Gemma 3 12B 기본: ~1.5초, 한자 혼입 없음)
   if (!env?.AI || typeof env.AI.run !== 'function') {
     return json({ error: '무료 AI가 아직 Worker에 연결되지 않았습니다. (GEMINI_API_KEY 또는 Workers AI 필요)' }, 503, origin);
   }
-  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/google/gemma-4-26b-a4b-it';
+  const primary = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/google/gemma-3-12b-it';
+  const tryModels = [primary, ...['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'].filter(m => m !== primary)];
   const sys = schema
-    ? `Respond in clean Korean (Hangul + English medical terms ONLY; NEVER use Chinese/Hanja characters). Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
-    : 'Respond concisely in clean Korean (Hangul + English medical terms ONLY; NEVER use Chinese/Hanja characters).';
+    ? `Respond in natural Korean (Hangul + English medical terms ONLY; NEVER output Chinese or Hanja characters). Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
+    : 'Respond concisely in natural Korean (Hangul + English medical terms ONLY; NEVER output Chinese or Hanja characters).';
 
-  const supportsVision = model.includes('gemma-4') || model.includes('qwen3.8');
-  const userContent = (images.length && supportsVision)
+  const userContent = images.length
     ? [
         ...images.map(url => ({ type: 'image_url', image_url: { url } })),
         { type: 'text', text: prompt },
       ]
     : prompt;
 
-  const payload = {
-    messages: [
-      { role: 'system', content: sys },
-      { role: 'user', content: userContent },
-    ],
-    max_tokens: 900,
-    temperature: 0.2,
-  };
-  if (schema) {
-    payload.response_format = { type: 'json_object' };
+  let lastErr = '';
+  for (const model of tryModels) {
+    const payload = {
+      messages: [
+        { role: 'system', content: sys },
+        { role: 'user', content: userContent },
+      ],
+      max_tokens: 650,
+      temperature: 0.2,
+    };
+    try {
+      const out = await env.AI.run(model, payload);
+      const raw = typeof out === 'string'
+        ? out
+        : (out?.response ?? out?.choices?.[0]?.message?.content ?? out);
+      const text = (typeof raw === 'string'
+        ? raw
+        : (raw && typeof raw === 'object' ? JSON.stringify(raw) : '')).trim();
+      if (text) return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
+      lastErr = 'Empty model response';
+    } catch (e) {
+      lastErr = String(e?.message || e || 'Workers AI error');
+      if (/limit|quota|neuron|429/i.test(lastErr)) {
+        return json({ error: 'Cloudflare 무료 일일 한도(10,000 neurons)에 도달했습니다.' }, 429, origin);
+      }
+    }
   }
-
-  try {
-    const out = await env.AI.run(model, payload);
-    const raw = typeof out === 'string'
-      ? out
-      : (out?.response ?? out?.choices?.[0]?.message?.content ?? out);
-    const text = typeof raw === 'string'
-      ? raw
-      : (raw && typeof raw === 'object' ? JSON.stringify(raw) : '');
-    if (!text) return json({ error: 'Empty model response' }, 502, origin);
-    return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
-  } catch (e) {
-    const msg = String(e?.message || e || 'Workers AI error');
-    const status = /limit|quota|neuron|429/i.test(msg) ? 429 : 502;
-    return json({ error: status === 429 ? 'Cloudflare 무료 일일 한도(10,000 neurons)에 도달했습니다.' : msg }, status, origin);
-  }
+  return json({ error: lastErr || 'Empty model response' }, 502, origin);
 }
 
 export default {
