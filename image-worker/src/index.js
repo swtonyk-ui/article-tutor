@@ -561,8 +561,9 @@ async function runGeminiFree(env, model, prompt, schema, images) {
     { text: prompt },
   ];
   const generationConfig = {
-    maxOutputTokens: 1200,
+    maxOutputTokens: 900,
     temperature: 0.2,
+    ...(m === 'gemini-3.6-flash' ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}),
   };
   if (schema) {
     generationConfig.responseMimeType = 'application/json';
@@ -611,9 +612,9 @@ async function handleAi(request, env, origin) {
     ? body.images.filter(x => typeof x === 'string' && x.startsWith('data:image/') && x.length <= 1_200_000).slice(0, 1)
     : [];
 
-  // 1) Gemini 무료 티어 연동 (wrangler secret put GEMINI_API_KEY 설정 시 기본 사용)
+  // 1) Gemini 무료 티어 연동 (GEMINI_API_KEY Secret 설정 시 최우선 · ~0.5초)
   const wantsCf = reqModel.startsWith('@cf/');
-  const isSample = /PMC7183518|pancreatic ductal adenocarcinoma.*CC BY 4\.0|isoattenuating PDAC|uncinate process PDAC|teardrop sign/i.test(prompt);
+  const isSample = /PMC7183518|pancreatic ductal adenocarcinoma.*CC BY 4\.0|isoattenuating PDAC|uncinate process PDAC|teardrop sign|locally advanced PDAC|Abutment.*Encasement/i.test(prompt);
   if (!wantsCf && env?.GEMINI_API_KEY) {
     if (env?.FREE_AI_SAMPLE_ONLY === 'true' && !isSample) {
       return json({ error: '무료 Gemini 체험은 샘플 논문에서만 제공됩니다. 본인 PDF 분석은 설정에서 본인 API 키를 연결해 주세요.' }, 403, origin);
@@ -627,11 +628,12 @@ async function handleAi(request, env, origin) {
     }
   }
 
-  // 2) Cloudflare Workers AI (외부 키 0개 · 1일 10,000 neurons 무료)
+  // 2) Cloudflare Workers AI (외부 키 0개 · 텍스트는 빠른 Llama 3.3 70B FP8 우선, 비전은 Qwen 3.8)
   if (!env?.AI || typeof env.AI.run !== 'function') {
     return json({ error: '무료 AI가 아직 Worker에 연결되지 않았습니다. (GEMINI_API_KEY 또는 Workers AI 필요)' }, 503, origin);
   }
-  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/qwen/qwen3.8-27b';
+  const defaultCf = images.length ? '@cf/qwen/qwen3.8-27b' : '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : defaultCf;
   const sys = schema
     ? `Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
     : 'Respond concisely in Korean.';
@@ -648,7 +650,7 @@ async function handleAi(request, env, origin) {
       { role: 'system', content: sys },
       { role: 'user', content: userContent },
     ],
-    max_tokens: 1200,
+    max_tokens: 900,
     temperature: 0.2,
   };
   if (schema) {
@@ -657,11 +659,12 @@ async function handleAi(request, env, origin) {
 
   try {
     const out = await env.AI.run(model, payload);
-    const text = typeof out === 'string'
+    const raw = typeof out === 'string'
       ? out
-      : out?.response
-        || out?.choices?.[0]?.message?.content
-        || (typeof out === 'object' ? JSON.stringify(out) : '');
+      : (out?.response ?? out?.choices?.[0]?.message?.content ?? out);
+    const text = typeof raw === 'string'
+      ? raw
+      : (raw && typeof raw === 'object' ? JSON.stringify(raw) : '');
     if (!text) return json({ error: 'Empty model response' }, 502, origin);
     return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
   } catch (e) {
