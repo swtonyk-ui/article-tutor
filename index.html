@@ -145,18 +145,16 @@ const whenSeen = (x, f) => { const o = new IntersectionObserver(e => { if (e.som
 const outside = (t, url) => { const a = el('a', 0, t); a.href = url; a.target = '_blank'; a.rel = 'noreferrer'; return a; };
 // 사진 한 장. 손으로 고른 것(imgs)이 있으면 그것을, 없으면 찾아서 그 자리에 띄운다.
 function photo(q, imgs, changed = () => {}) {
-  const f = el('figure', 'photo'), extLinks = () => { const s = el('span'); s.append(' · ', outside('Radiopaedia ↗', 'https://radiopaedia.org/search?scope=cases&q=' + encodeURIComponent(q)), ' · ', outside('Google 이미지 ↗', 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(q))); return s; };
-  const note = (t, links) => { const c = el('figcaption', 0, t); if (links && q) c.append(extLinks()); f.replaceChildren(c); changed(); }; let i = 0, all; const mine = P;
+  const f = el('figure', 'photo'), note = t => { f.replaceChildren(el('figcaption', 0, t)); changed(); }; let i = 0, all; const mine = P;
   const draw = () => {
     const x = all[i], full = x.file ? src(x.file) : x.full, small = x.file ? full : x.thumb, b = el('button', 'im'), im = el('img'), cap = el('figcaption');
     im.referrerPolicy = 'no-referrer'; im.alt = x.title; im.title = '크게 보기'; if (x.thumb) im.dataset.thumb = x.thumb; im.onload = () => { if (P === mine) remember(x); changed(); }; im.src = small; b.onclick = () => enlarge(full, small); b.append(im);
-    im.onerror = () => { all.splice(i, 1); i = 0; all.length ? draw() : note('사진을 찾지 못했습니다.', true); };
+    im.onerror = () => { all.splice(i, 1); i = 0; all.length ? draw() : note('사진을 찾지 못했습니다.'); };
     cap.append(outside(x.title + ' · ' + x.host, x.page)); if (x.trusted === false) cap.append(' · 학술 사이트가 아닌 일반 웹 사진');
     if (all.length > 1) cap.append(button('다른 사진', () => { i = (i + 1) % all.length; draw(); }));
-    if (q) cap.append(extLinks());
     f.replaceChildren(withAsk(b, im, x.title, '웹에서 찾은 참고 사진. 제목: ' + x.title), cap); changed();
   };
-  if (imgs?.length) { all = [...imgs]; draw(); } else { note('사진 찾는 중…'); (SOLO ? commons(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.', true); }, e => note('사진 검색 실패: ' + e.message, true)); }
+  if (imgs?.length) { all = [...imgs]; draw(); } else { note('사진 찾는 중…'); (SOLO ? commons(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.'); }, e => note('사진 검색 실패: ' + e.message)); }
   return f;
 }
 function photoButton(q, imgs, changed = () => {}) { const d = el('div'); let f; d.append(button('사진', () => { if (f) { f.hidden = !f.hidden; changed(); } else d.append(f = photo(q, imgs, changed)); })); return d; }
