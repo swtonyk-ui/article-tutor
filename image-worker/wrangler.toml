@@ -2,6 +2,9 @@ name = "article-tutor-images"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
+[ai]
+binding = "AI"
+
 [vars]
 ALLOWED_ORIGINS = "https://article.euihak.com"
 ALLOW_LOCALHOST = "false"

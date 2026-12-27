@@ -1,0 +1,314 @@
+{
+  "title": "Imaging diagnosis and staging of pancreatic ductal adenocarcinoma (CC BY 4.0 샘플)",
+  "sample": true,
+  "license": "출처: Elbanna KY, Jang HJ, Kim TK (2020). Insights into Imaging 11:58 · CC BY 4.0 · DOI: 10.1186/s13244-020-00861-y (PMC7183518)",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7183518/",
+  "context": "Imaging diagnosis and staging of pancreatic ductal adenocarcinoma: a comprehensive review (Elbanna KY, Jang HJ, Kim TK, Insights into Imaging 2020, CC BY 4.0, PMC7183518). Key topics: isoattenuating PDAC presenting only as MPD stricture, uncinate process PDAC causing SMA/SMV encasement without ductal dilatation, biphasic thin-slice CT vascular staging, tumor abutment (<=180 deg) vs encasement (>180 deg), teardrop sign of venous invasion, NCCN 2019 and IAP 2016 resectability criteria.",
+  "imgs": {
+    "fig1": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/dc80/7183518/366efd8fe382/13244_2020_861_Fig1_HTML.jpg",
+    "fig2": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/dc80/7183518/3cf959dbb4b7/13244_2020_861_Fig2_HTML.jpg",
+    "fig3": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/dc80/7183518/a29152d46375/13244_2020_861_Fig3_HTML.jpg"
+  },
+  "intro": [
+    {
+      "h": "이 논문은 무엇을 다루나요?",
+      "p": [
+        "Pancreatic ductal adenocarcinoma (PDAC)는 조기 진단이 어렵고 예후가 나쁜 악성 종양입니다. 이 리뷰 논문은 CT에서 놓치기 쉬운 isoattenuating PDAC와 uncinate process PDAC의 영상 소견, 그리고 biphasic thin-slice CT를 이용한 혈관 침범 및 절제 가능성(resectability) 판정 기준을 정리합니다.",
+        "이 샘플은 CC BY 4.0 오픈액세스 원문(Insights into Imaging, 2020)으로, API 키 없이도 본문 번역·CT 그림·NCCN/IAP 병기 표·용어 드래그 설명·사진 검색을 바로 체험해 볼 수 있습니다."
+      ],
+      "fig": "fig1",
+      "terms": [
+        {
+          "t": "Isoattenuating PDAC",
+          "d": "정상 pancreas 실질과 CT 감쇄(attenuation)가 비슷해 뚜렷한 mass가 보이지 않는 PDAC입니다. 이 경우 main pancreatic duct (MPD) stricture와 상류 확장이 핵심 단서입니다.",
+          "q": "isoattenuating pancreatic ductal adenocarcinoma CT"
+        },
+        {
+          "t": "Abutment vs Encasement",
+          "d": "종양이 혈관 둘레의 180° 이하로 맞닿으면 abutment, 180°를 초과해 감싸면 encasement로 구분하며 절제 가능성 판정의 핵심 기준입니다.",
+          "q": "pancreatic adenocarcinoma SMA encasement CT"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    { "h": "Abstract" },
+    {
+      "s": [
+        {
+          "id": "s001",
+          "en": "Pancreatic ductal adenocarcinoma (PDAC) has continued to have a poor prognosis for the last few decades in spite of recent advances in different imaging modalities mainly due to difficulty in early diagnosis and aggressive biological behavior.",
+          "ko": "Pancreatic ductal adenocarcinoma (PDAC)는 최근 다양한 영상 검사 기법의 발전에도 불구하고 주로 조기 진단의 어려움과 공격적인 생물학적 특성 때문에 지난 수십 년간 여전히 예후가 불량합니다."
+        },
+        {
+          "id": "s002",
+          "en": "Early PDAC can be missed on CT due to similar attenuation relative to the normal pancreas, small size, or hidden location in the uncinate process.",
+          "ko": "초기 PDAC는 정상 pancreas와 비슷한 attenuation, 작은 크기, 또는 uncinate process에 숨은 위치 때문에 CT에서 놓칠 수 있습니다."
+        },
+        {
+          "id": "s003",
+          "en": "Tumor resectability and its contingency on the vascular invasion most commonly assessed with multi-phasic thin-slice CT is a continuously changing concept, particularly in the era of frequent neoadjuvant therapy.",
+          "ko": "대개 multi-phasic thin-slice CT로 평가하는 vascular invasion에 따른 tumor resectability 개념은 특히 neoadjuvant therapy가 흔해진 시대에 계속 변화하고 있습니다."
+        }
+      ]
+    },
+    { "h": "Background" },
+    {
+      "s": [
+        {
+          "id": "s004",
+          "en": "Pancreatic ductal adenocarcinoma (PDAC) is associated with a poor prognosis with a dismal 5-year survival rate of 6–7%, most importantly due to delayed clinical presentation at an advanced stage when the tumor invades the surrounding structures or metastasizes.",
+          "ko": "PDAC는 5년 생존율이 6–7%에 불과할 정도로 예후가 나쁘며, 가장 큰 원인은 종양이 주변 구조를 침범하거나 전이된 진행 병기에서 늦게 발견되기 때문입니다."
+        },
+        {
+          "id": "s005",
+          "en": "Small isoattenuating PDAC, which can only manifest as a main pancreatic duct (MPD) stricture, can be easily missed on CT.",
+          "ko": "Main pancreatic duct (MPD) stricture만으로 나타날 수 있는 작은 isoattenuating PDAC는 CT에서 쉽게 놓칠 수 있습니다."
+        },
+        {
+          "id": "s006",
+          "en": "Uncinate process PDAC is often clinically silent and can be overlooked on imaging particularly at its early stage due to absent biliary or pancreatic ductal dilatation.",
+          "ko": "Uncinate process PDAC는 임상적으로 무증상인 경우가 많고, 특히 초기에는 biliary dilatation이나 pancreatic ductal dilatation이 없어 영상에서 간과되기 쉽습니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "CT에서 뚜렷한 저음영 mass가 보이지 않더라도 원인 불명의 국소 MPD stricture와 상류 췌관 확장이 보이면 isoattenuating PDAC를 의심해 MRI나 EUS 같은 추가 검사를 고려해야 합니다."
+        ],
+        "fig": "fig2",
+        "terms": [
+          {
+            "t": "Main Pancreatic Duct (MPD) Stricture",
+            "d": "종양이 주췌관을 압박·침범해 갑자기 좁아지고 그 상류 췌관이 확장되며 원위부 췌장 실질이 위축(atrophy)되는 이차 소견입니다.",
+            "q": "pancreatic duct dilatation stricture CT"
+          }
+        ]
+      }
+    },
+    { "h": "Uncinate process PDAC" },
+    {
+      "s": [
+        {
+          "id": "s007",
+          "en": "The uncinate process is a tongue-like extension from the inferior aspect of the pancreatic head that extends posteriorly behind the superior mesenteric vein (SMV) and artery (SMA).",
+          "ko": "Uncinate process는 pancreatic head 아래쪽에서 혀 모양으로 뻗어 나와 superior mesenteric vein (SMV)과 superior mesenteric artery (SMA) 뒤쪽으로 향하는 구조입니다."
+        },
+        {
+          "id": "s008",
+          "en": "The incidence of uncinate process PDAC ranges from 2.5% to 10.7% of all PDAC.",
+          "ko": "Uncinate process PDAC의 빈도는 전체 PDAC의 2.5%에서 10.7%를 차지합니다."
+        },
+        {
+          "id": "s009",
+          "en": "Uncinate process PDAC, compared to PDAC in other locations, is more frequently associated with vascular invasion, namely SMA, SMV, and MPV encasement.",
+          "ko": "Uncinate process PDAC는 다른 부위의 PDAC에 비해 vascular invasion, 즉 SMA, SMV 및 main portal vein (MPV) encasement를 더 흔하게 동반합니다."
+        },
+        {
+          "id": "s010",
+          "en": "Furthermore, a higher incidence of extrapancreatic perineural invasion has been reported, and duodenal invasion is also more common with a reported rate of 68% compared to 41% in other head PDAC.",
+          "ko": "또한 extrapancreatic perineural invasion 빈도가 더 높고, duodenal invasion도 다른 head PDAC의 41%에 비해 68%로 더 흔하게 보고됩니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "Uncinate process는 CBD와 MPD에서는 상대적으로 멀어 황달이나 췌관 확장이 늦게 나타나는 반면, SMA·SMV 바로 뒤에 붙어 있어 발견 당시 이미 혈관 encasement가 동반된 경우가 많습니다."
+        ],
+        "fig": "fig3",
+        "terms": [
+          {
+            "t": "Uncinate Process",
+            "d": "Pancreatic head 하내측에서 SMV/SMA 뒤쪽으로 뻗어 있는 해부학적 돌기입니다. 이 부위 종양은 혈관 침범과 십이지장 침범 빈도가 높습니다.",
+            "q": "uncinate process pancreas anatomy CT"
+          }
+        ]
+      }
+    },
+    { "h": "Evolving imaging criteria for tumor resectability" },
+    {
+      "s": [
+        {
+          "id": "s011",
+          "en": "CT is the modality of choice for the assessment of vascular invasion with a specificity of 82–100% and sensitivity of 70–96%.",
+          "ko": "CT는 특이도 82–100%, 민감도 70–96%로 vascular invasion 평가의 일차 선택 검사입니다."
+        },
+        {
+          "id": "s012",
+          "en": "Biphasic pancreatic CT, performed with thin slice thickness (< 3 mm, preferably 0.5–1 mm if available) and multi-planar reformatting, is the optimal technique to evaluate the peripancreatic arteries and veins during the pancreatic and portal venous phases, respectively.",
+          "ko": "3 mm 미만(가능하면 0.5–1 mm)의 얇은 절편과 multi-planar reformatting으로 시행하는 biphasic pancreatic CT는 각각 pancreatic phase에서 동맥을, portal venous phase에서 정맥을 평가하는 최적의 기법입니다."
+        },
+        {
+          "id": "s013",
+          "en": "Tumor abutment is defined as circumferential tumor contact ≤ 180° with the vessel, and tumor encasement refers to > 180° tumor contact with the vessel.",
+          "ko": "Tumor abutment는 종양이 혈관 둘레의 180° 이하로 접촉한 경우로 정의하며, tumor encasement는 혈관 둘레의 180°를 초과해 접촉한 경우를 말합니다."
+        },
+        {
+          "id": "s014",
+          "en": "Teardrop sign, an altered shape of the affected vein on axial CT images due to tumor encasement or desmoplastic reaction, is highly associated with venous invasion.",
+          "ko": "Tumor encasement나 desmoplastic reaction 때문에 axial CT에서 정맥 단면이 눈물방울 모양으로 변형되는 teardrop sign은 venous invasion과 높은 연관성을 보입니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "절제 가능성(Resectable / Borderline resectable / Unresectable)은 주로 NCCN 가이드라인과 IAP 합의 기준을 사용합니다. 아래 Table 1에서 동맥·정맥 접촉 각도(180°) 기준을 한눈에 비교할 수 있습니다."
+        ],
+        "fig": "table1",
+        "terms": [
+          {
+            "t": "Teardrop Sign (SMV)",
+            "d": "정상적으로 둥근 SMV 단면이 종양의 침범이나 desmoplastic reaction에 의해 당겨져 눈물방울 모양으로 뾰족해지는 소견으로, 정맥 침범의 높은 특이 소견입니다.",
+            "q": "teardrop sign SMV pancreatic cancer CT"
+          }
+        ]
+      }
+    },
+    { "h": "Conclusion" },
+    {
+      "s": [
+        {
+          "id": "s015",
+          "en": "Missed imaging diagnosis of PDAC can be minimized by increasing awareness of the secondary signs identified in subtle or isoattenuating tumors, prompting further diagnostic workup rather than follow-up imaging.",
+          "ko": "미세하거나 isoattenuating한 종양에서 나타나는 secondary signs에 대한 인식을 높여 단순 추적 검사 대신 추가 정밀 검사를 진행함으로써 PDAC의 영상 진단 누락을 최소화할 수 있습니다."
+        },
+        {
+          "id": "s016",
+          "en": "Uncinate process PDAC can be easily missed at its early stage due to the lack of pancreatic and bile duct dilatation.",
+          "ko": "Uncinate process PDAC는 췌관 및 담관 확장이 없어 초기에 쉽게 놓칠 수 있으므로 세심한 관찰이 필요합니다."
+        }
+      ]
+    }
+  ],
+  "figs": {
+    "fig1": {
+      "img": "fig1",
+      "s": [
+        {
+          "id": "f1s1",
+          "en": "Fig. 1 A 72-year-old man with isoattenuating PDAC. Axial pancreatic phase CT image (a) shows MPD stricture (arrow) at the pancreatic body without visible mass.",
+          "ko": "Fig. 1 Isoattenuating PDAC가 있는 72세 남성입니다. Axial pancreatic phase CT (a)에서 뚜렷한 mass 없이 pancreatic body의 MPD stricture (화살표)만 보입니다."
+        },
+        {
+          "id": "f1s2",
+          "en": "Transverse transabdominal ultrasound image (b) shows a hypoechoic mass (asterisk) at the site of MPD stricture (arrow). Dynamic contrast-enhanced MR images (c, d) show MPD stricture without a distinct mass; subsequent pancreaticoduodenectomy revealed PDAC.",
+          "ko": "Transverse transabdominal ultrasound (b)에서는 MPD stricture 부위에 hypoechoic mass (별표)가 확인됩니다. Dynamic MRI (c, d)에서도 뚜렷한 종괴는 보이지 않았으나 이후 pancreaticoduodenectomy로 PDAC가 확진되었습니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "CT와 MRI에서 종괴가 안 보이더라도 국소 MPD stricture가 있으면 초음파(US)나 EUS에서 hypoechoic mass가 드러날 수 있음을 보여 주는 대표적인 증례입니다."
+        ]
+      }
+    },
+    "fig2": {
+      "img": "fig2",
+      "s": [
+        {
+          "id": "f2s1",
+          "en": "Fig. 2 A 72-year-old man with PDAC. Axial portal venous phase CT image (a) shows MPD stricture (arrow) at the pancreatic body with upstream dilatation without visible obstructing mass.",
+          "ko": "Fig. 2 PDAC가 있는 72세 남성입니다. 초기 axial portal venous phase CT (a)에서는 폐쇄를 일으키는 뚜렷한 mass 없이 pancreatic body의 MPD stricture (화살표)와 상류 확장이 보입니다."
+        },
+        {
+          "id": "f2s2",
+          "en": "Axial portal venous phase CT images (b and c) obtained 6 months later show progression of the MPD stricture with worsened upstream ductal dilatation, pancreatic atrophy, a small hypoattenuating mass (arrowheads), and an enlarged necrotic metastatic portacaval lymph node (asterisk).",
+          "ko": "6개월 뒤 촬영한 CT (b, c)에서는 MPD stricture 진행과 함께 상류 췌관 확장 악화, 췌장 실질 위축, 작은 hypoattenuating mass (화살촉), 그리고 괴사성 전이 portacaval lymph node (별표)가 나타났습니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "원인 불명의 MPD stricture를 단순 추적 관찰만 했을 때 6개월 만에 전이성 림프절까지 진행할 수 있어, 초기 발견 시 즉각적인 정밀 검사가 중요함을 보여 줍니다."
+        ]
+      }
+    },
+    "fig3": {
+      "img": "fig3",
+      "s": [
+        {
+          "id": "f3s1",
+          "en": "Fig. 3 A 63-year-old man with locally advanced PDAC in uncinate process. Axial pancreatic phase CT images (a and b) show a mass (arrowhead) in the uncinate process encasing SMA with mild upstream dilatation of CBD (arrow) and MPD (short arrows) and mildly distended gallbladder (GB).",
+          "ko": "Fig. 3 Uncinate process에 발생한 국소 진행성 PDAC 63세 남성입니다. Axial pancreatic phase CT (a, b)에서 uncinate process의 mass (화살촉)가 SMA를 encasement하고 있으며, 경도의 CBD (화살표) 및 MPD (짧은 화살표) 확장과 담낭 팽대가 동반되어 있습니다."
+        }
+      ],
+      "easy": {
+        "p": [
+          "Uncinate process 종양이 SMA를 180° 초과해 감싸는 encasement 소견으로, NCCN 및 IAP 기준 모두에서 unresectable에 해당합니다."
+        ]
+      }
+    }
+  },
+  "tables": {
+    "table1": {
+      "title": "Table 1. PDAC 절제 가능성 기준 비교 — NCCN (2019) vs IAP Consensus (2016)",
+      "rows": [
+        ["Resectability", "NCCN (2019)", "IAP Consensus (2016)"],
+        ["Resectable", "• No tumor-vessel contact\n• ≤ 180° contact with SMV/PV WITHOUT venous contour irregularity", "• Same\n• Unilateral narrowing of SMV/PV"],
+        ["Borderline resectable (veins)", "• > 180° contact with SMV/PV\n• ≤ 180° contact with SMV/PV + contour irregularity or thrombosis (if reconstructible)\n• Tumor contact with IVC", "• > 180° contact with SMV/PV or bilateral narrowing/occlusion (not extending beyond inferior border of duodenum)"],
+        ["Borderline resectable (arteries)", "• ≤ 180° contact with CA or SMA\n• Contact with CHA without extension to CA or HA bifurcation\n• Contact with variant arterial anatomy", "• ≤ 180° contact with CA or SMA without artery deformity or stenosis\n• Same for CHA\n• Variant anatomy not included"],
+        ["Unresectable", "• Distant metastasis (incl. non-regional LN)\n• > 180° contact with CA or SMA\n• Tumor contact with Aorta", "• Same"]
+      ],
+      "s": [
+        {
+          "id": "t1s1",
+          "en": "Table 2 (original article): The defining criteria of tumor resectability according to the NCCN guidelines (2019) and the International Association of Pancreatology (IAP) consensus (2016).",
+          "ko": "원문 Table 2: NCCN 가이드라인(2019)과 국제췌장학회(IAP) 합의(2016)에 따른 PDAC 절제 가능성 분류 기준입니다."
+        }
+      ],
+      "read": [
+        "핵심 요약: 정맥(SMV/PV)은 180°를 초과해도 재건 가능하면 borderline resectable로 보지만, 주요 동맥(CA·SMA)은 180°를 초과해 감싸면(encasement) unresectable로 분류합니다."
+      ]
+    }
+  },
+  "glossary": {
+    "pdac": {
+      "text": "Pancreatic ductal adenocarcinoma의 약자로, 전체 췌장암의 약 90%를 차지하는 가장 흔한 외분비 췌장 악성 종양입니다. Desmoplastic stroma가 풍부해 CT의 pancreatic phase에서 흔히 hypoattenuating mass로 보입니다.",
+      "query": "pancreatic ductal adenocarcinoma CT"
+    },
+    "isoattenuating": {
+      "text": "정상 pancreas 실질과 CT 감쇄(HU 값)가 거의 같아 종괴 경계가 눈에 띄지 않는 상태를 말합니다. 전체 PDAC의 약 5–14%에서 나타나며 MPD stricture나 췌장 윤곽 변화 같은 secondary signs로 의심해야 합니다.",
+      "query": "isoattenuating pancreatic adenocarcinoma CT"
+    },
+    "mpd": {
+      "text": "Main pancreatic duct(주췌관)를 뜻합니다. 원위부 췌관 확장과 급격한 협착(stricture) 또는 단절(abrupt cutoff)은 작은 PDAC를 시사하는 핵심 이차 소견입니다.",
+      "query": "main pancreatic duct dilatation stricture CT"
+    },
+    "uncinate process": {
+      "text": "Pancreatic head 하내측에서 SMV·SMA 뒤쪽으로 혀 모양으로 뻗어 있는 부위입니다. 담관·주췌관과 멀어 황달이 늦게 나타나지만 SMA/SMV와 가까워 조기 혈관 침범이 흔합니다.",
+      "query": "uncinate process pancreas anatomy CT"
+    },
+    "smv": {
+      "text": "Superior mesenteric vein(상장간막정맥)으로, splenic vein과 합류해 main portal vein을 이룹니다. PDAC 병기 결정에서 접촉 각도와 정맥 윤곽 변형(teardrop sign) 평가가 필수입니다.",
+      "query": "superior mesenteric vein anatomy CT pancreas"
+    },
+    "sma": {
+      "text": "Superior mesenteric artery(상장간막동맥)로, 복부 대동맥에서 분지하며 uncinate process 바로 앞에 위치합니다. 종양이 SMA 둘레의 180°를 초과해 감싸면(encasement) unresectable로 판단합니다.",
+      "query": "superior mesenteric artery encasement CT"
+    },
+    "abutment": {
+      "text": "종양이 혈관 둘레의 180° 이하로 맞닿아 있는 상태입니다. CA나 SMA에 대한 abutment는 대개 borderline resectable에 해당합니다.",
+      "query": "pancreatic cancer vascular abutment CT"
+    },
+    "encasement": {
+      "text": "종양이 혈관 둘레의 180°를 초과해 감싸고 있는 상태입니다. CA 또는 SMA encasement는 절제 불가능(unresectable) 기준에 해당합니다.",
+      "query": "pancreatic cancer SMA encasement CT"
+    },
+    "teardrop sign": {
+      "text": "정상적으로 둥근 SMV 단면이 종양 침범이나 desmoplastic reaction에 의해 한쪽으로 당겨져 눈물방울 모양으로 뾰족해지는 axial CT 소견으로, venous invasion의 높은 특이 소견입니다.",
+      "query": "teardrop sign SMV pancreatic cancer CT"
+    },
+    "neoadjuvant therapy": {
+      "text": "수술 전에 먼저 항암화학요법 또는 방사선치료를 시행해 종양 크기를 줄이고 미세전이를 억제해 R0 절제 가능성을 높이는 치료 전략입니다.",
+      "query": "borderline resectable pancreatic cancer CT"
+    },
+    "perineural invasion": {
+      "text": "종양 세포가 췌장 주변 신경총(celiac plexus, SMA 신경총 등)을 따라 퍼지는 현상입니다. CT에서 혈관 주변 연부조직 음영(stranding)으로 보이며 국소 재발의 주요 원인입니다.",
+      "query": "extrapancreatic perineural invasion PDAC CT"
+    },
+    "pancreatic phase": {
+      "text": "조영제 주입 후 약 40–45초에 촬영하는 췌장 실질 조영기입니다. 정상 췌장 실질의 조영 증강이 최대가 되어 저음영 PDAC와의 대조도가 가장 높고 동맥 침범 평가에도 최적입니다.",
+      "query": "pancreatic phase CT normal pancreas"
+    },
+    "portal venous phase": {
+      "text": "조영제 주입 후 약 65–70초에 촬영하는 문맥기입니다. SMV·portal vein 침범 평가와 간 전이(liver metastasis) 검출에 가장 적합합니다.",
+      "query": "portal venous phase CT pancreas SMV"
+    }
+  }
+}

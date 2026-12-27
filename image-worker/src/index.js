@@ -93,7 +93,7 @@ function corsHeaders(origin) {
   };
   if (origin) {
     h['Access-Control-Allow-Origin'] = origin;
-    h['Access-Control-Allow-Methods'] = 'GET, OPTIONS';
+    h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
     h['Access-Control-Allow-Headers'] = 'Content-Type';
     h['Access-Control-Max-Age'] = '86400';
   }
@@ -541,22 +541,143 @@ async function handleImageProxy(url, origin) {
   });
 }
 
+export const WORKER_AI_MODELS = new Set([
+  '@cf/qwen/qwen3.8-27b',
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+]);
+
+export const GEMINI_FREE_MODELS = new Set([
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+]);
+
+async function runGeminiFree(env, model, prompt, schema, images) {
+  const m = GEMINI_FREE_MODELS.has(model) ? model : 'gemini-3.5-flash-lite';
+  const parts = [
+    ...images.map(d => ({ inlineData: { mimeType: 'image/jpeg', data: d.split(',')[1] } })),
+    { text: prompt },
+  ];
+  const generationConfig = {
+    maxOutputTokens: 1200,
+    temperature: 0.2,
+  };
+  if (schema) {
+    generationConfig.responseMimeType = 'application/json';
+    generationConfig.responseSchema = schema;
+  }
+  const r = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': env.GEMINI_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ contents: [{ parts }], generationConfig }),
+    },
+    18000,
+  );
+  if (!r.ok) {
+    const status = r.status === 429 ? 429 : 502;
+    const msg = r.status === 429
+      ? '무료 Gemini 체험 한도에 도달했습니다. 잠시 후 다시 시도하거나 설정에서 본인 API 키를 연결해 주세요.'
+      : `Gemini 오류(${r.status})`;
+    return { status, error: msg };
+  }
+  const d = await r.json().catch(() => ({}));
+  const text = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  if (!text) return { status: 502, error: 'Empty Gemini response' };
+  return { status: 200, text, model: m, provider: 'gemini-free' };
+}
+
+async function handleAi(request, env, origin) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Invalid JSON body' }, 400, origin);
+  }
+  const reqModel = typeof body?.model === 'string' ? body.model : '';
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+  // 토큰 절약: Worker 무료 엔드포인트 프롬프트 상한(24KB) 적용
+  if (!prompt || prompt.length > 24000) {
+    return json({ error: 'Prompt missing or exceeds 24KB token-saver limit' }, 400, origin);
+  }
+  const schema = body?.schema && typeof body.schema === 'object' ? body.schema : null;
+  const images = Array.isArray(body?.images)
+    ? body.images.filter(x => typeof x === 'string' && x.startsWith('data:image/') && x.length <= 1_200_000).slice(0, 1)
+    : [];
+
+  // 1) Gemini 무료 티어 연동 (wrangler secret put GEMINI_API_KEY 설정 시 기본 사용)
+  const wantsCf = reqModel.startsWith('@cf/');
+  if (!wantsCf && env?.GEMINI_API_KEY) {
+    const res = await runGeminiFree(env, reqModel, prompt, body?.geminiSchema || null, images);
+    if (res.status === 200) {
+      return json({ text: res.text, model: res.model, provider: res.provider }, 200, origin, { 'Cache-Control': 'no-store' });
+    }
+    if (res.status !== 429 || !env?.AI) {
+      return json({ error: res.error }, res.status, origin);
+    }
+  }
+
+  // 2) Cloudflare Workers AI (외부 키 0개 · 1일 10,000 neurons 무료)
+  if (!env?.AI || typeof env.AI.run !== 'function') {
+    return json({ error: '무료 AI가 아직 Worker에 연결되지 않았습니다. (GEMINI_API_KEY 또는 Workers AI 필요)' }, 503, origin);
+  }
+  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/qwen/qwen3.8-27b';
+  const sys = schema
+    ? `Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
+    : 'Respond concisely in Korean.';
+
+  const userContent = (images.length && model.includes('qwen3.8'))
+    ? [
+        ...images.map(url => ({ type: 'image_url', image_url: { url } })),
+        { type: 'text', text: prompt },
+      ]
+    : prompt;
+
+  const payload = {
+    messages: [
+      { role: 'system', content: sys },
+      { role: 'user', content: userContent },
+    ],
+    max_tokens: 1200,
+    temperature: 0.2,
+  };
+  if (schema) {
+    payload.response_format = { type: 'json_object' };
+  }
+
+  try {
+    const out = await env.AI.run(model, payload);
+    const text = typeof out === 'string'
+      ? out
+      : out?.response
+        || out?.choices?.[0]?.message?.content
+        || (typeof out === 'object' ? JSON.stringify(out) : '');
+    if (!text) return json({ error: 'Empty model response' }, 502, origin);
+    return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
+  } catch (e) {
+    const msg = String(e?.message || e || 'Workers AI error');
+    const status = /limit|quota|neuron|429/i.test(msg) ? 429 : 502;
+    return json({ error: status === 429 ? 'Cloudflare 무료 일일 한도(10,000 neurons)에 도달했습니다.' : msg }, status, origin);
+  }
+}
+
 export default {
   async fetch(request, env = {}, ctx = {}) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
 
     if (url.pathname === '/health') {
-      return json({ ok: true, service: 'article-tutor-images' }, 200, isAllowedOrigin(origin, env) ? origin : '');
+      return json({ ok: true, service: 'article-tutor-images', geminiFree: Boolean(env?.GEMINI_API_KEY), ai: Boolean(env?.AI) }, 200, isAllowedOrigin(origin, env) ? origin : '');
     }
 
     if (request.method === 'OPTIONS') {
       if (!isAllowedOrigin(origin, env)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-
-    if (request.method !== 'GET') {
-      return json({ error: 'Method not allowed' }, 405, isAllowedOrigin(origin, env) ? origin : '');
     }
 
     if (!isAllowedOrigin(origin, env)) {
@@ -566,6 +687,15 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') || '';
     if (!checkRateLimit(ip)) {
       return json({ error: 'Rate limit exceeded', images: [] }, 429, origin, { 'Retry-After': '60' });
+    }
+
+    if (url.pathname === '/ai') {
+      if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
+      return handleAi(request, env, origin);
+    }
+
+    if (request.method !== 'GET') {
+      return json({ error: 'Method not allowed' }, 405, origin);
     }
 
     if (url.pathname === '/search') {

@@ -117,6 +117,45 @@ async function run() {
   assert.ok(ranked.every(x => x.trusted === true));
   assert.ok(ranked.some(x => x.host === 'researchgate.net'));
 
+  // 6b. Workers AI /ai endpoint tests
+  {
+    const noBind = await worker.fetch(new Request('https://w.example/ai', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: '@cf/qwen/qwen3.8-27b', prompt: 'hello' }),
+    }), ENV);
+    assert.equal(noBind.status, 503);
+
+    let calledModel = '';
+    const mockEnv = {
+      ...ENV,
+      AI: {
+        async run(model, payload) {
+          calledModel = model;
+          assert.ok(Array.isArray(payload.messages) && payload.messages.length === 2);
+          return { response: JSON.stringify({ text: 'ok' }) };
+        },
+      },
+    };
+    const okAi = await worker.fetch(new Request('https://w.example/ai', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', prompt: 'Explain PDAC', schema: { type: 'object', properties: { text: { type: 'string' } } } }),
+    }), mockEnv);
+    assert.equal(okAi.status, 200);
+    assert.equal(calledModel, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    const aiBody = await okAi.json();
+    assert.equal(JSON.parse(aiBody.text).text, 'ok');
+
+    // Disallowed model falls back to default allowlisted model
+    await worker.fetch(new Request('https://w.example/ai', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: '@cf/unknown/evil-model', prompt: 'hi' }),
+    }), mockEnv);
+    assert.equal(calledModel, '@cf/qwen/qwen3.8-27b');
+  }
+
   // 7. Live end-to-end smoke test (unless --offline)
   if (!process.argv.includes('--offline')) {
     const res = await worker.fetch(new Request(
