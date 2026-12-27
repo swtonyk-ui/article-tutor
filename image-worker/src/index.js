@@ -664,8 +664,21 @@ async function handleAi(request, env, origin) {
       const text = (typeof raw === 'string'
         ? raw
         : (raw && typeof raw === 'object' ? JSON.stringify(raw) : '')).trim();
-      if (text) return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
-      lastErr = 'Empty model response';
+      if (!text) { lastErr = 'Empty model response'; continue; }
+      if (/[\u4E00-\u9FFF]/.test(text)) { lastErr = 'Hanja output rejected'; continue; }
+      if (schema?.properties?.text) {
+        try {
+          let s = text;
+          const f = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+          if (f) s = f[1].trim();
+          const a = s.indexOf('{'), b = s.lastIndexOf('}');
+          if (a >= 0 && b > a) s = s.slice(a, b + 1);
+          const obj = JSON.parse(s);
+          const val = obj?.text ?? obj?.explanation ?? obj?.answer ?? obj?.meaning ?? obj?.description;
+          if (!String(val || '').trim()) { lastErr = 'Blank text field in JSON'; continue; }
+        } catch {}
+      }
+      return json({ text, model, provider: 'workers-ai' }, 200, origin, { 'Cache-Control': 'no-store' });
     } catch (e) {
       lastErr = String(e?.message || e || 'Workers AI error');
       if (/limit|quota|neuron|429/i.test(lastErr)) {
