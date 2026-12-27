@@ -147,13 +147,13 @@ async function run() {
     const aiBody = await okAi.json();
     assert.equal(JSON.parse(aiBody.text).text, 'ok');
 
-    // Disallowed model falls back to fast default allowlisted text model
+    // Disallowed model falls back to fast Korean-clean Gemma 4 26B A4B
     await worker.fetch(new Request('https://w.example/ai', {
       method: 'POST',
       headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: '@cf/unknown/evil-model', prompt: 'hi' }),
     }), mockEnv);
-    assert.equal(calledModel, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    assert.equal(calledModel, '@cf/google/gemma-4-26b-a4b-it');
 
     // FREE_AI_SAMPLE_ONLY blocks non-sample PDF requests on free Gemini tier (even with spoofed sample:true)
     const blockedNonSample = await worker.fetch(new Request('https://w.example/ai', {
