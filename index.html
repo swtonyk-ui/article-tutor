@@ -769,8 +769,8 @@ const AI_TABS = [
       { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료 · 초고속 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
       { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료 · 한국어 · 텍스트)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
       { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
+      { id: 'worker:@cf/google/gemma-4-26b-a4b-it', label: 'Cloudflare AI · Gemma 4 26B 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-4-26b-a4b-it' },
       { id: 'worker:@cf/qwen/qwen3.8-27b', label: 'Cloudflare AI · Qwen 3.8 27B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/qwen/qwen3.8-27b' },
-      { id: 'worker:@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Cloudflare AI · Llama 3.3 70B (무료 · 키 0개)', free: false, prov: 'worker', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
     ],
     freeNote: '무료 티어(OpenRouter :free · Groq · Gemini 무료 프록시)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI(Zero Data Retention)를 권장합니다.',
     paidNote: 'Cloudflare Workers AI(일 10,000 Neurons 무료, 외부 API 키 불필요)는 Zero Data Retention 정책으로 입력을 학습에 쓰지 않습니다.',
@@ -1695,6 +1695,33 @@ const fallbackPhotoQuery = (text, answer = '') => {
   const fromAns = (answer.match(/[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z][A-Za-z0-9-]*){0,2}/g) || []).map(s => s.trim()).filter(s => s.length >= 3 && !/^(CT|MRI|US|the|and|for|with)$/i.test(s));
   return fromAns[0] || '';
 };
+function sampleGlossaryExact(text, under = false) {
+  if (!P?.sample || !P.glossary) return null;
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+  const stripKo = s => s.replace(/(에서|으로|이나|이며|이고|입니다|이다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/g, '').trim();
+  const qRaw = norm(text), q = stripKo(qRaw) || qRaw;
+  if (!q || q.length > 60 || q.split(' ').length > 6) return null;
+  const fmt = v => ({ text: (under && v.deeper) ? v.deeper : v.text, query: v.query || '', imgs: v.imgs || null, ref: '', saved: 1 });
+  const ALIAS = [
+    [/pancreatic\s+ductal|adenocarcinoma|pancreatic\s+cancer|췌장암|췌관선암/, 'pdac'],
+    [/main\s+pancreatic\s+duct|pancreatic\s+duct(?!al)/, 'mpd'],
+    [/common\s+bile\s+duct|bile\s+duct|biliary/, 'cbd'],
+    [/superior\s+mesenteric\s+artery/, 'sma'],
+    [/superior\s+mesenteric\s+vein/, 'smv'],
+    [/main\s+portal\s+vein|portal\s+vein/, 'mpv'],
+    [/common\s+hepatic\s+artery/, 'cha'],
+    [/inferior\s+vena\s+cava/, 'ivc'],
+    [/endoscopic\s+ultrasound/, 'eus'],
+  ];
+  for (const [re, target] of ALIAS) if (re.test(qRaw) && P.glossary[target]) return fmt(P.glossary[target]);
+  if (P.glossary[qRaw]) return fmt(P.glossary[qRaw]);
+  if (P.glossary[q]) return fmt(P.glossary[q]);
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const [k, v] of Object.entries(P.glossary).sort((a, b) => b[0].length - a[0].length)) {
+    if (/[가-힣]/.test(k) ? (qRaw.includes(k) || q.includes(k)) : new RegExp(`(?:^|\\s|-)${esc(k)}(?:$|\\s|-)`, 'i').test(qRaw)) return fmt(v);
+  }
+  return null;
+}
 async function openTip(text, around, look, under = false) {
   if (under && tip && tip.querySelector('b')?.textContent === text) return;
   if (under && tip) tip.id = ''; else hideTip();
@@ -1704,6 +1731,8 @@ async function openTip(text, around, look, under = false) {
   try {
     const key = (reviewing() ? 'r' : '') + under + text;
     let j = !look && asked.get(key);
+    const exactSample = (!look && P?.sample) ? sampleGlossaryExact(text, under) : null;
+    if (!j && exactSample && SOLO && !savedKeys().length) j = exactSample;
     if (!j && !hasKey()) {
       out.textContent = '실시간 AI 설명을 보려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
       t.append(button('AI 연결하기', () => { hideTip(); setup(); }));
@@ -1716,7 +1745,7 @@ async function openTip(text, around, look, under = false) {
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
     if (canRewrite() && !look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
     const photoQ = (j.query ?? (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
-    const presetImgs = !j.fix ? (j.imgs || null) : null;
+    const presetImgs = !j.fix ? (j.imgs || (photoQ && exactSample?.imgs ? exactSample.imgs : null)) : null;
     if (photoQ || presetImgs?.length) t.append(photoButton(photoQ, presetImgs, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom && t.getBoundingClientRect().top > log.getBoundingClientRect().top) log.scrollTop += Math.min(ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 12, t.getBoundingClientRect().top - log.getBoundingClientRect().top); }));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs);
@@ -1996,7 +2025,7 @@ async function open_(name) {
   if (live) stop(); hideTip(); document.body.classList.remove('empty'); $('nav').hidden = false; status('');
   base = '/p/' + encodeURIComponent(name) + '/'; P = SOLO ? await store('get', name) : await (await fetch(base + 'paper.json')).json();
   if (!P) return welcome();
-  if (P.sample && (P.v || 0) < 5) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 5) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
+  if (P.sample && (P.v || 0) < 6) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 6) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
   localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat').slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();

@@ -543,6 +543,7 @@ async function handleImageProxy(url, origin) {
 }
 
 export const WORKER_AI_MODELS = new Set([
+  '@cf/google/gemma-4-26b-a4b-it',
   '@cf/qwen/qwen3.8-27b',
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
 ]);
@@ -628,17 +629,17 @@ async function handleAi(request, env, origin) {
     }
   }
 
-  // 2) Cloudflare Workers AI (외부 키 0개 · 텍스트는 빠른 Llama 3.3 70B FP8 우선, 비전은 Qwen 3.8)
+  // 2) Cloudflare Workers AI (외부 키 0개 · Google Gemma 4 26B A4B 기본: 빠르고 한국어 정확 + 한자 혼입 없음)
   if (!env?.AI || typeof env.AI.run !== 'function') {
     return json({ error: '무료 AI가 아직 Worker에 연결되지 않았습니다. (GEMINI_API_KEY 또는 Workers AI 필요)' }, 503, origin);
   }
-  const defaultCf = images.length ? '@cf/qwen/qwen3.8-27b' : '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : defaultCf;
+  const model = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/google/gemma-4-26b-a4b-it';
   const sys = schema
-    ? `Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
-    : 'Respond concisely in Korean.';
+    ? `Respond in clean Korean (Hangul + English medical terms ONLY; NEVER use Chinese/Hanja characters). Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
+    : 'Respond concisely in clean Korean (Hangul + English medical terms ONLY; NEVER use Chinese/Hanja characters).';
 
-  const userContent = (images.length && model.includes('qwen3.8'))
+  const supportsVision = model.includes('gemma-4') || model.includes('qwen3.8');
+  const userContent = (images.length && supportsVision)
     ? [
         ...images.map(url => ({ type: 'image_url', image_url: { url } })),
         { type: 'text', text: prompt },

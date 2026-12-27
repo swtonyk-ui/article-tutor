@@ -1,7 +1,7 @@
 {
   "title": "Imaging diagnosis and staging of pancreatic ductal adenocarcinoma (CC BY 4.0 샘플)",
   "sample": true,
-  "v": 5,
+  "v": 6,
   "license": "출처: Elbanna KY, Jang HJ, Kim TK (2020). Insights into Imaging 11:58 · CC BY 4.0 · DOI: 10.1186/s13244-020-00861-y (PMC7183518)",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7183518/",
@@ -444,6 +444,855 @@
       "full": "https://tse2.mm.bing.net/th/id/OIP.eZgojjyz9oNZ_pVkXnDaAgHaE0?r=0&pid=Api",
       "thumb": "https://tse2.mm.bing.net/th/id/OIP.eZgojjyz9oNZ_pVkXnDaAgHaE0?r=0&pid=Api",
       "host": "researchgate.net"
+    }
+  },
+  "glossary": {
+    "pdac": {
+      "text": "Pancreatic ductal adenocarcinoma의 약자로, 전체 췌장암의 약 90%를 차지하는 가장 흔한 외분비 췌장 악성 종양입니다. Desmoplastic stroma가 풍부해 CT의 pancreatic phase에서 흔히 hypoattenuating mass로 보입니다.",
+      "deeper": "췌장은 소화효소를 만드는 외분비 세포와 인슐린을 만드는 내분비 세포로 나뉩니다.\n\nPDAC는 소화효소가 지나가는 관(duct)의 상피세포에서 생기는 암입니다. 암세포 주변에 딱딱한 섬유 조직(desmoplastic stroma)이 많이 깔리고 혈관이 적어, CT 조영제를 쏘았을 때 정상 췌장보다 조영이 덜 되어 어둡게(hypoattenuating) 보입니다.",
+      "query": "pancreatic ductal adenocarcinoma CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "isoattenuating": {
+      "text": "정상 pancreas 실질과 CT 감쇄(HU 값)가 거의 같아 종괴 경계가 눈에 띄지 않는 상태를 말합니다. 전체 PDAC의 약 5–14%에서 나타나며 MPD stricture나 췌장 윤곽 변화 같은 secondary signs로 의심해야 합니다.",
+      "deeper": "CT에서 종양이 눈에 띄려면 주변 정상 조직과 밝기(HU 값) 차이가 나야 합니다.\n\nIsoattenuating PDAC는 분화가 비교적 좋거나 세포 밀도가 낮아 정상 췌장과 조영 정도가 거의 같습니다. 그래서 혹 자체가 안 보이고, 혹이 주췌관을 눌러 생기는 MPD stricture나 상류 췌관 확장 같은 간접 징후로만 찾을 수 있습니다.",
+      "query": "isoattenuating pancreatic adenocarcinoma CT",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "hypoattenuating": {
+      "text": "주변 정상 췌장 실질보다 조영 증강이 덜 되어 CT에서 어둡게(저음영으로) 보이는 소견입니다. PDAC는 혈관이 적고 섬유성 기질이 많아 pancreatic phase에서 전형적으로 hypoattenuating mass로 보입니다.",
+      "deeper": "CT에서 혈류가 풍부한 정상 췌장은 조영제가 많이 들어와 밝게(고음영으로) 보입니다.\n\n반면 PDAC는 내부 혈관이 적고 섬유 조직이 많아 조영제가 천천히 적게 들어오므로, 정상 췌장 옆에서 상대적으로 어둡게(hypoattenuating) 구별됩니다.",
+      "query": "hypoattenuating pancreatic mass CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "hypoechoic": {
+      "text": "초음파에서 주변 정상 실질보다 어둡게 보이는 소견입니다. CT에서 보이지 않는 isoattenuating PDAC도 transabdominal US나 EUS에서는 경계가 불분명한 hypoechoic mass로 발견될 수 있습니다.",
+      "query": "pancreatic adenocarcinoma ultrasound hypoechoic",
+      "imgs": [
+        "us_pdac",
+        "us_mpd",
+        "pmc1"
+      ]
+    },
+    "attenuation": {
+      "text": "CT에서 조직이 X선을 흡수하는 정도(Hounsfield unit, HU)를 뜻합니다. 종양과 정상 췌장 실질의 attenuation 차이가 작으면(isoattenuating) 단순 CT 판독에서 병변을 놓치기 쉽습니다.",
+      "query": "pancreatic CT attenuation normal pancreas",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "mpd": {
+      "text": "Main pancreatic duct(주췌관)를 뜻합니다. 원위부 췌관 확장과 급격한 협착(stricture) 또는 단절(abrupt cutoff)은 작은 PDAC를 시사하는 핵심 이차 소견입니다.",
+      "deeper": "주췌관(MPD)은 췌장 꼬리에서 머리 쪽으로 이어지며 소화효소를 십이지장으로 보내는 중심 관입니다.\n\n정상 지름은 대개 2–3 mm 이하입니다. 암이 관을 막으면 막힌 부위는 갑자기 좁아지거나 끊기고(stricture/cutoff), 그 뒤쪽(상류) 관은 소화액이 고여 굵게 늘어납니다.",
+      "query": "main pancreatic duct dilatation stricture CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "stricture": {
+      "text": "관 구조(MPD 또는 CBD)가 국소적으로 좁아진 소견입니다. 결석이나 만성 췌장염 근거 없이 국소 MPD stricture와 상류 확장이 보이면 작은 isoattenuating PDAC를 우선 배제해야 합니다.",
+      "query": "main pancreatic duct stricture CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "dilatation": {
+      "text": "폐쇄 부위 상류(upstream)의 췌관이나 담관이 늘어나는 소견입니다. CT에서 종괴가 보이지 않더라도 MPD나 CBD의 갑작스러운 폐쇄와 상류 dilatation은 중요한 간접 징후입니다.",
+      "query": "double duct sign pancreatic cancer CT",
+      "imgs": [
+        "rg_dduct1",
+        "rg_dduct2",
+        "us_cbd"
+      ]
+    },
+    "cbd": {
+      "text": "Common bile duct(총담관)입니다. Pancreatic head 종양은 CBD와 MPD를 동시에 막아 double duct sign과 무통성 황달을 유발할 수 있습니다.",
+      "query": "common bile duct dilatation pancreatic head CT",
+      "imgs": [
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
+      ]
+    },
+    "gallbladder": {
+      "text": "담낭(GB)입니다. 원위부 CBD가 종양에 의해 막히면 담즙 배출이 저하되어 담낭이 팽대(distended GB, Courvoisier sign)될 수 있습니다.",
+      "query": "distended gallbladder biliary obstruction CT",
+      "imgs": [
+        "rg_dduct1",
+        "cbd",
+        "us_cbd"
+      ]
+    },
+    "atrophy": {
+      "text": "Pancreatic atrophy(췌장 실질 위축)는 만성적인 주췌관 폐쇄 때문에 협착 상류(체부·미부)의 췌장 실질이 얇아지는 변화로, 잠재적 PDAC의 중요한 이차 소견입니다.",
+      "query": "pancreatic atrophy ductal dilatation CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "uncinate process": {
+      "text": "Pancreatic head 하내측에서 SMV·SMA 뒤쪽으로 혀 모양으로 뻗어 있는 부위입니다. 담관·주췌관과 멀어 황달이 늦게 나타나지만 SMA/SMV와 가까워 조기 혈관 침범이 흔합니다.",
+      "deeper": "췌장 머리(head)의 아랫부분이 갈고리처럼 안쪽·뒤쪽으로 꺾여 SMV와 SMA 뒤를 감싸는 부위가 uncinate process입니다.\n\n담관과 주췌관이 지나가는 주경로에서 벗어나 있어 초기에 황달이 잘 안 생깁니다. 대신 바로 앞에 붙은 SMA/SMV를 먼저 침범해 진단 시 이미 수술이 어려운 경우가 많습니다.",
+      "query": "uncinate process pancreas anatomy CT",
+      "imgs": [
+        "pmc3",
+        "ra_stage",
+        "pancreas"
+      ]
+    },
+    "smv": {
+      "text": "Superior mesenteric vein(상장간막정맥)으로, splenic vein과 합류해 main portal vein을 이룹니다. PDAC 병기 결정에서 접촉 각도와 정맥 윤곽 변형(teardrop sign) 평가가 필수입니다.",
+      "deeper": "소장과 대장에서 나오는 정맥 피가 모이는 큰 정맥이 SMV이며, 췌장 목(neck) 바로 뒤를 수직으로 지나갑니다.\n\n정맥은 동맥보다 벽이 얇아 종양이 조금만 침범해도 단면 모양이 찌그러지고(teardrop sign), 수술 시 절제 후 정맥을 이어 붙일(재건) 수 있는지가 절제 가능성을 가릅니다.",
+      "query": "superior mesenteric vein anatomy CT pancreas",
+      "imgs": [
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "sma": {
+      "text": "Superior mesenteric artery(상장간막동맥)로, 복부 대동맥에서 분지하며 uncinate process 바로 앞에 위치합니다. 종양이 SMA 둘레의 180°를 초과해 감싸면(encasement) unresectable로 판단합니다.",
+      "deeper": "SMA는 복부 대동맥에서 나와 소장 전체와 우측 대장에 동맥 피를 공급하는 생명선입니다.\n\n동맥은 정맥과 달리 절제 후 재건이 극히 어렵고 신경총이 촘촘히 감싸고 있어, 종양이 SMA 둘레의 180°를 넘겨 감싸면(encasement) 수술로 완전 절제가 불가능(unresectable)하다고 판단합니다.",
+      "query": "superior mesenteric artery encasement CT",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
+      ]
+    },
+    "mpv": {
+      "text": "Main portal vein(주문맥)으로 SMV와 splenic vein이 합류해 간으로 혈액을 보냅니다. 종양의 MPV/SMV 접촉 각도와 재건 가능 여부는 borderline resectable 판정의 핵심입니다.",
+      "query": "portal vein invasion pancreatic cancer CT",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "celiac": {
+      "text": "Celiac axis(CA, 복강동맥)는 대동맥에서 나와 common hepatic artery(CHA), splenic artery, left gastric artery로 분지합니다. CA의 180° 초과 침범은 unresectable 기준입니다.",
+      "query": "celiac axis pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "pmc_pni",
+        "pmc3"
+      ]
+    },
+    "cha": {
+      "text": "Common hepatic artery(총간동맥)입니다. 종양이 CHA에 접촉하더라도 celiac axis나 hepatic artery bifurcation으로 파급되지 않고 재건 가능하면 borderline resectable로 분류합니다.",
+      "query": "common hepatic artery anatomy CT",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
+      ]
+    },
+    "ivc": {
+      "text": "Inferior vena cava(하대정맥)입니다. NCCN 2019 기준에서는 종양이 IVC와 접촉한 경우를 venous borderline resectable 범주에 포함합니다.",
+      "query": "inferior vena cava pancreas CT anatomy",
+      "imgs": [
+        "pmc3",
+        "ra_stage",
+        "rg_abut"
+      ]
+    },
+    "aorta": {
+      "text": "복부 대동맥(abdominal aorta)입니다. PDAC가 aorta에 직접 접촉하거나 침범하면 NCCN 및 IAP 기준 모두에서 절제 불가능(unresectable)으로 분류합니다.",
+      "query": "abdominal aorta celiac SMA CT anatomy",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "pmc_pni"
+      ]
+    },
+    "abutment": {
+      "text": "종양이 혈관 둘레의 180° 이하로 맞닿아 있는 상태입니다. CA나 SMA에 대한 abutment는 대개 borderline resectable에 해당합니다.",
+      "deeper": "CT 횡단면에서 혈관을 시계판(360°)이라고 볼 때, 종양이 혈관 벽의 절반 이하(≤180°)만 닿아 있는 상태를 abutment라고 합니다.\n\n동맥에 180° 이하로 닿으면 바로 수술하기보다 항암치료로 줄인 뒤 수술을 노리는 borderline resectable로 분류합니다.",
+      "query": "pancreatic cancer vascular abutment CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "encasement": {
+      "text": "종양이 혈관 둘레의 180°를 초과해 감싸고 있는 상태입니다. CA 또는 SMA encasement는 절제 불가능(unresectable) 기준에 해당합니다.",
+      "deeper": "CT 단면에서 종양이 혈관 둘레의 절반(>180°)을 넘어 빙 둘러싸고 있는 상태를 encasement라고 합니다.\n\n혈관 벽 깊숙이 침윤했을 가능성이 매우 높아, 주요 동맥(CA·SMA)에 encasement가 보이면 근치적 절제가 불가능한 unresectable 병기로 판정합니다.",
+      "query": "pancreatic cancer SMA encasement CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "teardrop sign": {
+      "text": "정상적으로 둥근 SMV 단면이 종양 침범이나 desmoplastic reaction에 의해 한쪽으로 당겨져 눈물방울 모양으로 뾰족해지는 axial CT 소견으로, venous invasion의 높은 특이 소견입니다.",
+      "deeper": "정상 SMV는 axial CT에서 동그랗거나 타원형 단면으로 보입니다.\n\n종양이 정맥 벽에 들러붙어 섬유화(desmoplastic reaction)로 잡아당기면 정맥 한쪽 끝이 종양 쪽으로 뾰족하게 끌려 눈물방울 모양이 되며, 이는 단순 접촉이 아니라 실제 정맥 침범을 강하게 시사합니다.",
+      "query": "teardrop sign SMV pancreatic cancer CT",
+      "imgs": [
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "desmoplastic": {
+      "text": "Desmoplastic reaction은 종양 주변에 치밀한 섬유조직이 증식하는 반응입니다. PDAC의 특징으로, 저음영 음영과 혈관 견인(teardrop sign)을 만들며 항암치료 후 잔존 종양과 감별을 어렵게 합니다.",
+      "deeper": "암세포가 주변 섬유아세포를 자극해 콜라겐 같은 딱딱한 흉터 조직(섬유성 기질)을 두껍게 쌓는 현상입니다.\n\n이 흉터 조직 때문에 PDAC는 CT에서 어둡게 보이고, 항암치료로 암세포가 죽은 뒤에도 흉터가 남아 CT상 종양이 덜 줄어든 것처럼 보일 수 있습니다.",
+      "query": "pancreatic ductal adenocarcinoma CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "vascular invasion": {
+      "text": "종양이 주변 주요 동맥(SMA, CA, CHA)이나 정맥(SMV, PV)을 침범한 상태입니다. 수술 가능 여부(resectability)와 neoadjuvant therapy 시행 여부를 결정하는 가장 중요한 영상 소견입니다.",
+      "query": "pancreatic cancer vascular invasion CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "resectability": {
+      "text": "종양을 R0(현미경적 절제연 음성)로 완전 절제할 수 있는지를 평가하는 개념으로, Resectable / Borderline resectable / Unresectable 세 단계로 나눕니다.",
+      "query": "pancreatic cancer resectability criteria CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "borderline resectable": {
+      "text": "수술이 기술적으로 가능할 수 있으나 바로 절제하면 절제연 양성(R1) 위험이 높아, 먼저 neoadjuvant therapy를 시행한 뒤 재평가해 수술을 고려하는 경계성 절제 가능 병기입니다.",
+      "deeper": "완전 절제 가능(Resectable)과 수술 불가(Unresectable) 사이의 중간 단계입니다.\n\n기술적으로 떼어낼 수는 있어도 혈관에 바짝 붙어 있어 미세 암세포가 남을(R1) 위험이 높습니다. 그래서 먼저 항암치료(neoadjuvant therapy)로 종양을 줄이고 반응이 좋을 때 수술을 진행합니다.",
+      "query": "borderline resectable pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "unresectable": {
+      "text": "원격 전이가 있거나 CA·SMA를 180° 초과해 감싸는(encasement) 등 근치적 절제가 불가능한 국소 진행성 또는 전이성 병기입니다.",
+      "query": "locally advanced unresectable pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "resectable": {
+      "text": "주요 동맥(CA, SMA, CHA)과의 접촉이 없고 정맥(SMV/PV) 접촉이 없거나 180° 이하이면서 윤곽 변형이 없어 일차 수술 절제를 고려할 수 있는 병기입니다.",
+      "query": "resectable pancreatic ductal adenocarcinoma CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "locally advanced": {
+      "text": "원격 전이는 없지만 주요 혈관(SMA, CA 등) 침범이 심해 당장 근치적 절제가 어려운 국소 진행성 병기입니다. 전체 PDAC의 약 30%가 이 단계에서 진단됩니다.",
+      "query": "locally advanced pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "neoadjuvant": {
+      "text": "수술 전에 먼저 항암화학요법 또는 방사선치료를 시행해 종양 크기를 줄이고 미세전이를 억제해 R0 절제 가능성을 높이는 치료 전략입니다.",
+      "query": "borderline resectable pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "perineural invasion": {
+      "text": "종양 세포가 췌장 주변 신경총(celiac plexus, SMA 신경총 등)을 따라 퍼지는 현상입니다. CT에서 혈관 주변 연부조직 음영(stranding)으로 보이며 국소 재발의 주요 원인입니다.",
+      "deeper": "췌장 뒤쪽에는 대동맥·복강동맥·SMA를 감싸는 자율신경 다발(신경총)이 촘촘히 지나갑니다.\n\nPDAC 세포는 이 신경 껍질을 길 삼아 혈관 바깥을 따라 멀리 번집니다. CT에서는 혈관 주변의 맑은 지방층이 뿌옇게 흐려지는 연부조직 음영(stranding)으로 보입니다.",
+      "query": "extrapancreatic perineural invasion PDAC CT",
+      "imgs": [
+        "pmc_pni",
+        "pmc3",
+        "ra_stage"
+      ]
+    },
+    "duodenal": {
+      "text": "십이지장(duodenum)은 췌장 두부와 uncinate process 바로 옆에 붙어 있습니다. Uncinate process PDAC는 duodenal invasion(68%)이 흔해 위출구·십이지장 폐쇄를 일으킬 수 있습니다.",
+      "query": "duodenal invasion pancreatic cancer CT",
+      "imgs": [
+        "pmc3",
+        "pancreas",
+        "rg_dduct2"
+      ]
+    },
+    "pancreatic phase": {
+      "text": "조영제 주입 후 약 40–45초에 촬영하는 췌장 실질 조영기입니다. 정상 췌장 실질의 조영 증강이 최대가 되어 저음영 PDAC와의 대조도가 가장 높고 동맥 침범 평가에도 최적입니다.",
+      "deeper": "정맥으로 주입한 조영제가 동맥을 지나 췌장 모세혈관에 가장 진하게 차오르는 시점(약 40–45초)입니다.\n\n이때 정상 췌장은 가장 밝게, 저혈관성 PDAC는 어둡게 보여 혹이 가장 잘 드러나고, SMA·CA·CHA 같은 동맥 벽과의 접촉도 가장 선명하게 평가할 수 있습니다.",
+      "query": "pancreatic phase CT normal pancreas",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "portal venous phase": {
+      "text": "조영제 주입 후 약 65–70초에 촬영하는 문맥기입니다. SMV·portal vein 침범 평가와 간 전이(liver metastasis) 검출에 가장 적합합니다.",
+      "deeper": "조영제가 장을 거쳐 정맥(SMV)과 간문맥(portal vein)을 가득 채우는 시점(약 65–70초)입니다.\n\n정맥 혈관이 가장 밝고 균일하게 차므로 정맥 침범과 혈전을 보기 좋고, 정상 간 실질이 밝아져 어두운 간 전이 병변을 찾는 데도 최적입니다.",
+      "query": "portal venous phase CT pancreas SMV",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "pmc3"
+      ]
+    },
+    "biphasic": {
+      "text": "Pancreatic phase(동맥·췌장 실질 평가)와 portal venous phase(정맥·간 전이 평가) 두 시기를 함께 촬영하는 췌장 전용 CT 프로토콜입니다.",
+      "query": "biphasic pancreatic protocol CT",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "pmc2"
+      ]
+    },
+    "multi-planar": {
+      "text": "Multi-planar reformatting(MPR)은 얇은 절편(<3 mm) CT 데이터를 axial뿐 아니라 coronal·sagittal 단면으로 재구성하는 기법으로, 종양과 SMA/SMV의 입체적 접촉 각도 평가에 필수입니다.",
+      "query": "coronal CT pancreas SMA SMV anatomy",
+      "imgs": [
+        "pmc3",
+        "ra_stage",
+        "pmc2"
+      ]
+    },
+    "secondary signs": {
+      "text": "종괴 자체가 뚜렷이 보이지 않을 때 PDAC를 의심하게 하는 간접 징후로, 국소 MPD stricture, 상류 췌관·담관 확장, 원위부 췌장 위축, 췌장 윤곽 변형 등이 포함됩니다.",
+      "deeper": "작거나 isoattenuating한 PDAC는 혹 자체의 색깔 차이가 없어 직접 찾기 어렵습니다.\n\n대신 혹이 주변 관을 막아 생기는 결과물 — 국소 MPD 협착, 그 뒤쪽 췌관 확장, 원위부 췌장 실질 위축, 국소 췌장 윤곽 돌출 — 을 먼저 발견하는 것이 조기 진단의 핵심입니다.",
+      "query": "secondary signs isoattenuating pancreatic cancer CT",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "pancreaticoduodenectomy": {
+      "text": "Whipple 수술로도 불리며, 췌장 두부·십이지장·원위부 담관·담낭을 함께 절제하고 재건하는 췌장 두부암의 표준 근치적 수술입니다.",
+      "query": "pancreaticoduodenectomy Whipple anatomy diagram",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "portacaval": {
+      "text": "Portacaval space(문맥과 하대정맥 사이 공간)에 위치한 림프절입니다. PDAC에서 괴사성으로 커진 portacaval lymph node는 림프절 전이를 시사합니다.",
+      "query": "portacaval lymph node CT anatomy",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "nccn": {
+      "text": "미국 종합암네트워크(National Comprehensive Cancer Network) 가이드라인으로, CT 혈관 접촉 각도(180°)와 정맥 윤곽 변형·재건 가능성을 기준으로 PDAC 절제 가능성을 분류합니다.",
+      "query": "pancreatic cancer staging CT vascular contact",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "iap": {
+      "text": "국제췌장학회(International Association of Pancreatology) 합의 기준은 해부학적(Anatomical) 혈관 기준 외에 생물학적(CA 19-9 > 500) 및 환자 전신 상태(Conditional)까지 함께 고려합니다.",
+      "query": "borderline resectable pancreatic cancer staging CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "thrombosis": {
+      "text": "정맥 내 혈전(thrombosis)이나 윤곽 불규칙성(contour irregularity)이 동반되면 접촉 각도가 180° 이하라도 borderline resectable로 상향 분류됩니다.",
+      "query": "portal vein thrombosis pancreatic cancer CT",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "hounsfield unit": {
+      "text": "Hounsfield unit(HU)은 CT에서 각 조직의 X선 감쇄 정도를 수치로 나타낸 단위입니다. 물이 0 HU, 공기가 -1000 HU, 뼈가 +1000 HU 안팎이며, 조영된 정상 췌장은 대개 80–120 HU 정도입니다.",
+      "query": "CT Hounsfield unit scale",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "hu": {
+      "text": "Hounsfield unit의 약자로 CT 영상의 밝기(감쇄)를 나타내는 숫자 단위입니다. 종양과 정상 췌장의 HU 차이가 10–15 미만이면 육안으로 구분이 어려워 isoattenuating으로 보입니다.",
+      "query": "CT Hounsfield unit scale",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "eus": {
+      "text": "Endoscopic ultrasound(내시경 초음파)는 위·십이지장 벽 바로 너머에서 고주파 초음파로 췌장을 근접 관찰하는 검사입니다. CT에서 안 보이는 작은 isoattenuating PDAC 검출과 조직검사(FNA/FNB)에 매우 유용합니다.",
+      "query": "endoscopic ultrasound pancreatic cancer EUS",
+      "imgs": [
+        "eus",
+        "us_pdac",
+        "pmc1"
+      ]
+    },
+    "r0": {
+      "text": "R0 resection은 수술로 떼어낸 조직의 절제 경계(margin)를 현미경으로 보았을 때 암세포가 전혀 남지 않은 완전 절제를 뜻합니다. PDAC에서 장기 생존을 위한 가장 중요한 목표입니다.",
+      "query": "pancreaticoduodenectomy resection margin anatomy",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "r1": {
+      "text": "R1 resection은 육안으로는 종양을 다 제거했지만 현미경 검사에서 절제 경계면(margin)에 암세포가 남아 있는 상태입니다. Borderline resectable에서 바로 수술하면 R1 위험이 높습니다.",
+      "query": "pancreatic cancer surgical margin",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "whipple": {
+      "text": "Whipple 수술(pancreaticoduodenectomy)은 췌장 머리, 십이지장, 원위부 총담관, 담낭을 한 덩어리로 절제한 뒤 남은 췌장·담관·위를 소장에 다시 연결하는 수술입니다.",
+      "query": "Whipple procedure pancreaticoduodenectomy diagram",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "courvoisier": {
+      "text": "Courvoisier sign은 담석 통증 없이 황달과 함께 담낭이 팽대되어 만져지거나 영상에서 커져 보이는 소견으로, 원위부 CBD를 막는 췌장 두부암 같은 악성 폐쇄를 시사합니다.",
+      "query": "Courvoisier sign distended gallbladder CT",
+      "imgs": [
+        "rg_dduct1",
+        "cbd",
+        "us_cbd"
+      ]
+    },
+    "double duct sign": {
+      "text": "총담관(CBD)과 주췌관(MPD)이 동시에 확장되어 있는 소견입니다. 췌장 두부(head)나 바터 팽대부 종양이 두 관의 합류부 근처를 함께 막을 때 전형적으로 나타납니다.",
+      "query": "double duct sign CT MRCP",
+      "imgs": [
+        "rg_dduct1",
+        "rg_dduct2",
+        "pmc3"
+      ]
+    },
+    "splenic vein": {
+      "text": "비장정맥(splenic vein)은 비장에서 나와 췌장 체부·미부 뒤쪽을 가로질러 SMV와 합류해 주문맥(MPV)을 이룹니다.",
+      "query": "splenic vein portal confluence CT anatomy",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "hepatic artery bifurcation": {
+      "text": "총간동맥(CHA)이 고유간동맥(proper hepatic artery)을 거쳐 좌·우 간동맥으로 갈라지는 분지 부위입니다. 종양이 여기까지 침범하면 혈관 재건이 어려워져 절제 가능성이 크게 떨어집니다.",
+      "query": "hepatic artery anatomy CT celiac",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
+      ]
+    },
+    "celiac plexus": {
+      "text": "복강동맥(celiac axis)과 SMA 기시부 주변을 둘러싼 자율신경총입니다. PDAC가 이 신경총을 침범하면 등 쪽으로 뻗치는 심한 복통과 국소 재발을 유발합니다.",
+      "query": "celiac plexus anatomy CT",
+      "imgs": [
+        "pmc_pni",
+        "ra_stage",
+        "pmc3"
+      ]
+    },
+    "stranding": {
+      "text": "CT에서 정상적으로 까맣게 보여야 할 혈관 주변 지방층에 뿌연 선상·그물 모양 연부조직 음영이 낀 소견입니다. PDAC에서는 종양의 신경 주위 침윤(perineural invasion)이나 염증을 시사합니다.",
+      "query": "peripancreatic fat stranding CT",
+      "imgs": [
+        "pmc_pni",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "mpr": {
+      "text": "Multi-planar reformatting의 약자로, 얇은 CT 단면을 축상(axial) 외에 관상(coronal)·시상(sagittal) 면으로 재구성해 혈관의 주행 방향을 따라 침범 범위를 입체적으로 확인하는 기법입니다.",
+      "query": "coronal MPR CT pancreas SMA SMV",
+      "imgs": [
+        "pmc3",
+        "ra_stage",
+        "pmc2"
+      ]
+    },
+    "ca 19-9": {
+      "text": "췌장암에서 가장 널리 쓰이는 혈청 종양표지자입니다. IAP 합의 기준에서는 해부학적으로 절제 가능해 보여도 CA 19-9 > 500 U/mL이면 미세전이 위험이 높은 생물학적 borderline resectable로 봅니다.",
+      "query": "pancreatic ductal adenocarcinoma staging",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "abrupt cutoff": {
+      "text": "늘어나 있던 주췌관이나 담관이 서서히 가늘어지지 않고 특정 지점에서 칼로 자른 듯 갑자기 끊기는 소견으로, 악성 종양에 의한 폐쇄를 강하게 시사합니다.",
+      "query": "pancreatic duct abrupt cutoff CT MRCP",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "contour irregularity": {
+      "text": "종양과 맞닿은 정맥 벽의 매끄러운 둥근 윤곽이 찌그러지거나 톱니처럼 울퉁불퉁해지는 소견으로, 접촉 각도가 180° 이하라도 정맥 벽 침범(borderline resectable)을 뜻합니다.",
+      "query": "SMV contour irregularity pancreatic cancer CT",
+      "imgs": [
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "occlusion": {
+      "text": "혈관이나 관의 내강이 완전히 막힌 상태입니다. SMV/PV가 막히더라도 십이지장 하연 아래로 확장되지 않고 정맥 재건이 가능하면 borderline resectable로 고려할 수 있습니다.",
+      "query": "portal vein occlusion pancreatic cancer CT",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "ra_teardrop1"
+      ]
+    },
+    "reconstructible": {
+      "text": "종양이 침범한 정맥(SMV/PV) 구간을 함께 절제한 뒤, 위아래의 정상 정맥 끝을 직접 잇거나 이식편(graft)으로 이어 혈류를 복원할 수 있는 상태를 말합니다.",
+      "query": "SMV portal vein resection reconstruction pancreas",
+      "imgs": [
+        "ra_teardrop2",
+        "rg_abut",
+        "pv_thromb"
+      ]
+    },
+    "variant arterial anatomy": {
+      "text": "간동맥이 SMA에서 분지하는 replaced right hepatic artery 같은 해부학적 혈관 변이를 말합니다. 수술 중 간 혈류를 보존해야 하므로 NCCN 기준에서는 변이 동맥과의 접촉도 별도로 평가합니다.",
+      "query": "replaced right hepatic artery SMA CT",
+      "imgs": [
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
+      ]
+    },
+    "dynamic mri": {
+      "text": "조영제를 주입한 뒤 시간대별(동맥기·문맥기·지연기)로 촬영하는 MRI입니다. 연부조직 대조도가 CT보다 높아 작은 isoattenuating PDAC나 간 미세전이 확인에 보완적으로 사용합니다.",
+      "query": "pancreatic ductal adenocarcinoma dynamic MRI",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "ultrasound": {
+      "text": "복부 초음파(transabdominal US)는 방사선 노출 없이 췌관 확장과 hypoechoic mass를 선별할 수 있으며, CT에서 안 보이는 isoattenuating PDAC가 초음파에서 드러나는 경우도 있습니다.",
+      "query": "pancreatic adenocarcinoma ultrasound",
+      "imgs": [
+        "us_pdac",
+        "us_mpd",
+        "pmc1"
+      ]
+    },
+    "liver metastasis": {
+      "text": "췌장암이 문맥 혈류를 타고 간으로 퍼진 원격 전이입니다. Portal venous phase CT에서 가장 잘 보이며, 간 전이가 확인되면 unresectable 병기에 해당합니다.",
+      "query": "liver metastasis pancreatic cancer CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "non-regional": {
+      "text": "췌장 주변의 국소 림프절을 넘어 대동맥 주위(para-aortic) 등 멀리 떨어진 림프절(non-regional LN) 전이를 말하며, 원격 전이와 동일하게 unresectable 기준으로 분류합니다.",
+      "query": "para-aortic lymph node metastasis CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "외분비": {
+      "text": "외분비(exocrine)는 소화효소처럼 관(duct)을 통해 체외·소화관 내강으로 분비하는 기능을 말합니다. 췌장의 약 95%가 외분비 조직이며 PDAC는 이 외분비 췌관 세포에서 발생합니다.",
+      "query": "exocrine pancreas anatomy diagram",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "섬유성 기질": {
+      "text": "Desmoplastic stroma를 뜻합니다. 암세포 사이사이에 치밀한 콜라겐 섬유가 빽빽이 깔린 구조로, 혈관이 적어 CT에서 저음영으로 보이고 항암제 침투도 어렵게 만듭니다.",
+      "query": "pancreatic ductal adenocarcinoma pathology stroma",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "조영 증강": {
+      "text": "정맥으로 주입한 요오드 조영제가 혈류를 타고 조직에 들어가 CT에서 밝게(고음영으로) 나타나는 현상입니다. 혈관이 풍부한 정상 췌장은 강하게 조영 증강되지만 PDAC는 덜 밝아집니다.",
+      "query": "pancreatic phase CT normal pancreas",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "감쇄": {
+      "text": "CT에서 X선이 조직을 통과하며 약해지는 정도(attenuation, HU)입니다. 감쇄가 높으면 밝게(고음영), 낮으면 어둡게(저음영) 보입니다.",
+      "query": "CT Hounsfield unit scale",
+      "imgs": [
+        "pmc1",
+        "pmc2",
+        "pancreas"
+      ]
+    },
+    "저음영": {
+      "text": "주변 정상 실질보다 CT에서 어둡게 보이는 소견(hypoattenuating)입니다. PDAC의 가장 전형적인 CT 소견입니다.",
+      "query": "hypoattenuating pancreatic mass CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "주췌관": {
+      "text": "Main pancreatic duct(MPD)로, 췌장 꼬리에서 머리까지 이어져 소화액을 십이지장으로 운반하는 중심 관입니다. 국소 협착과 상류 확장은 조기 PDAC의 핵심 단서입니다.",
+      "query": "main pancreatic duct anatomy CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "총담관": {
+      "text": "Common bile duct(CBD)로 간·담낭에서 나온 담즙이 췌장 두부를 통과해 십이지장으로 내려가는 관입니다. 췌장 두부암이 누르면 황달과 담관 확장이 생깁니다.",
+      "query": "common bile duct anatomy CT",
+      "imgs": [
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
+      ]
+    },
+    "상류": {
+      "text": "소화액이나 담즙이 흘러오는 쪽(upstream, 막힌 부위보다 췌장 꼬리 쪽·간 쪽)을 뜻합니다. 관이 막히면 액체가 고여 상류 쪽 관이 굵게 늘어납니다.",
+      "query": "main pancreatic duct dilatation stricture CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "원위부": {
+      "text": "해부학적으로 중심에서 먼 쪽(distal)을 뜻합니다. 췌장에서는 주로 체부·미부(꼬리 쪽)를 가리키며, 주췌관이 막히면 원위부 췌장 실질이 위축됩니다.",
+      "query": "pancreatic atrophy ductal dilatation CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "위축": {
+      "text": "Pancreatic atrophy로, 주췌관이 오래 막혀 상류 췌장 실질이 얇아지고 쪼그라드는 변화입니다. 종괴가 안 보여도 암을 의심해야 하는 중요한 이차 소견입니다.",
+      "query": "pancreatic atrophy CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "황달": {
+      "text": "총담관(CBD)이 막혀 담즙 색소(빌리루빈)가 혈액에 쌓여 피부·공막이 노래지는 증상입니다. 췌장 두부암에서는 흔하지만 uncinate process 암에서는 늦게 나타납니다.",
+      "query": "obstructive jaundice biliary dilatation CT",
+      "imgs": [
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
+      ]
+    },
+    "담낭": {
+      "text": "간 아래에 붙어 담즙을 저장하는 주머니(gallbladder)입니다. 원위부 총담관이 종양으로 막히면 담즙이 빠지지 못해 담낭이 크게 팽대됩니다.",
+      "query": "distended gallbladder CT",
+      "imgs": [
+        "rg_dduct1",
+        "cbd",
+        "us_cbd"
+      ]
+    },
+    "절제연": {
+      "text": "수술로 떼어낸 조직의 바깥 경계면(resection margin)입니다. 경계면에 암세포가 없으면 R0(완전 절제), 현미경상 남아 있으면 R1으로 판정합니다.",
+      "query": "pancreaticoduodenectomy anatomy",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "근치적 절제": {
+      "text": "완치를 목표로 암 조직과 주변 림프절을 현미경적 잔존 암 없이(R0) 완전히 제거하는 수술입니다.",
+      "query": "Whipple procedure pancreaticoduodenectomy diagram",
+      "imgs": [
+        "whipple",
+        "pancreas"
+      ]
+    },
+    "항암화학요법": {
+      "text": "전신 항암제를 투여해 종양 크기를 줄이고 눈에 보이지 않는 미세전이를 억제하는 치료입니다. Borderline resectable PDAC에서는 수술 전(neoadjuvant)에 먼저 시행합니다.",
+      "query": "borderline resectable pancreatic cancer CT",
+      "imgs": [
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
+      ]
+    },
+    "미세전이": {
+      "text": "CT나 MRI 같은 영상 검사에는 아직 보이지 않지만 혈액·림프관을 타고 이미 다른 장기로 퍼져 있는 아주 작은 암세포 집단입니다.",
+      "query": "liver metastasis pancreatic cancer CT",
+      "imgs": [
+        "pmc2",
+        "pmc1",
+        "pdac_pos"
+      ]
+    },
+    "신경총": {
+      "text": "복강동맥(CA)과 SMA 주변을 둘러싼 신경 다발(celiac plexus, SMA plexus)입니다. PDAC가 잘 침범하는 통로(perineural invasion)입니다.",
+      "query": "celiac plexus anatomy CT",
+      "imgs": [
+        "pmc_pni",
+        "ra_stage",
+        "pmc3"
+      ]
+    },
+    "국소 재발": {
+      "text": "수술로 원발 종양을 제거한 뒤 원래 수술 부위나 주변 혈관·신경총 자리에 암이 다시 자라나는 현상입니다.",
+      "query": "pancreatic cancer local recurrence CT",
+      "imgs": [
+        "ra_stage",
+        "pmc_pni",
+        "pmc3"
+      ]
+    },
+    "십이지장": {
+      "text": "위 바로 다음에 이어져 췌장 머리를 C자 모양으로 감싸는 소장의 첫 부분(duodenum)입니다. Uncinate process PDAC가 잘 침범해 장 폐쇄를 일으킬 수 있습니다.",
+      "query": "duodenum pancreas head anatomy CT",
+      "imgs": [
+        "pmc3",
+        "pancreas",
+        "rg_dduct2"
+      ]
+    },
+    "위출구": {
+      "text": "위에서 십이지장으로 음식물이 내려가는 출구(gastric outlet)입니다. 종양이 십이지장을 침범해 막으면 구토와 위 팽만이 생깁니다.",
+      "query": "duodenal obstruction pancreatic cancer CT",
+      "imgs": [
+        "pmc3",
+        "pancreas",
+        "rg_dduct2"
+      ]
+    },
+    "재건": {
+      "text": "종양이 침범한 정맥(SMV/PV) 구간을 잘라낸 뒤 양 끝을 이어 붙이거나 인조·자가 혈관으로 혈류를 다시 연결하는 수술 과정(vascular reconstruction)입니다.",
+      "query": "portal vein reconstruction pancreas surgery",
+      "imgs": [
+        "ra_teardrop2",
+        "rg_abut",
+        "pv_thromb"
+      ]
+    },
+    "혈전": {
+      "text": "혈관 안에 피가 굳어 생긴 덩어리(thrombosis)입니다. CT 문맥기에서 정맥 내부가 조영되지 않고 어둡게 채워지는 음영 결손(filling defect)으로 보입니다.",
+      "query": "portal vein thrombosis CT",
+      "imgs": [
+        "pv_thromb",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "괴사성": {
+      "text": "종양이나 전이 림프절 중심부에 혈액 공급이 부족해 조직이 죽어 액화된 상태(necrotic)로, CT에서 테두리만 조영되고 가운데가 어둡게 보입니다.",
+      "query": "necrotic lymph node metastasis CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "내시경 초음파": {
+      "text": "EUS(Endoscopic ultrasound)로, 내시경 끝에 달린 초음파로 위·십이지장 바로 뒤의 췌장을 초근접 관찰하고 세침흡인 조직검사를 시행하는 검사입니다.",
+      "query": "endoscopic ultrasound pancreas EUS",
+      "imgs": [
+        "eus",
+        "us_pdac",
+        "pmc1"
+      ]
+    },
+    "눈물방울": {
+      "text": "Teardrop sign으로, 정상적으로 둥근 SMV 단면이 종양 침범·섬유화로 한쪽이 뾰족하게 당겨진 axial CT 소견입니다. 정맥 침범을 강하게 시사합니다.",
+      "query": "teardrop sign SMV pancreatic cancer CT",
+      "imgs": [
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
+    },
+    "협착": {
+      "text": "Stricture — 주췌관이나 담관의 내강이 국소적으로 좁아진 소견입니다.",
+      "query": "main pancreatic duct stricture CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "확장": {
+      "text": "Dilatation — 관이 막혀 그 상류의 췌관·담관이 비정상적으로 굵어진 소견입니다.",
+      "query": "main pancreatic duct dilatation CT",
+      "imgs": [
+        "pmc2",
+        "us_mpd",
+        "pancreas"
+      ]
+    },
+    "윤곽": {
+      "text": "혈관이나 췌장 바깥 경계선(contour)의 매끄러운 모양을 뜻합니다. 정맥 윤곽이 찌그러지면(contour irregularity) 혈관 벽 침범을 시사합니다.",
+      "query": "SMV contour irregularity pancreatic cancer CT",
+      "imgs": [
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
+      ]
     }
   }
 }
