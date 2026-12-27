@@ -1,6 +1,7 @@
 {
   "title": "Imaging diagnosis and staging of pancreatic ductal adenocarcinoma (CC BY 4.0 샘플)",
   "sample": true,
+  "v": 2,
   "license": "출처: Elbanna KY, Jang HJ, Kim TK (2020). Insights into Imaging 11:58 · CC BY 4.0 · DOI: 10.1186/s13244-020-00861-y (PMC7183518)",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7183518/",
@@ -12,12 +13,10 @@
   },
   "intro": [
     {
-      "h": "이 논문은 무엇을 다루나요?",
+      "h": "논문 요약",
       "p": [
-        "Pancreatic ductal adenocarcinoma (PDAC)는 조기 진단이 어렵고 예후가 나쁜 악성 종양입니다. 이 리뷰 논문은 CT에서 놓치기 쉬운 isoattenuating PDAC와 uncinate process PDAC의 영상 소견, 그리고 biphasic thin-slice CT를 이용한 혈관 침범 및 절제 가능성(resectability) 판정 기준을 정리합니다.",
-        "이 샘플은 CC BY 4.0 오픈액세스 원문(Insights into Imaging, 2020)으로, API 키 없이도 본문 번역·CT 그림·NCCN/IAP 병기 표·용어 드래그 설명·사진 검색을 바로 체험해 볼 수 있습니다."
+        "Pancreatic ductal adenocarcinoma (PDAC)는 조기 진단이 어렵고 예후가 나쁜 악성 종양입니다. 이 리뷰는 CT에서 놓치기 쉬운 isoattenuating PDAC와 uncinate process PDAC의 영상 소견, 그리고 biphasic thin-slice CT 기반 혈관 침범 및 절제 가능성(resectability) 판정 기준을 정리합니다."
       ],
-      "fig": "fig1",
       "terms": [
         {
           "t": "Isoattenuating PDAC",
@@ -76,7 +75,7 @@
         "p": [
           "CT에서 뚜렷한 저음영 mass가 보이지 않더라도 원인 불명의 국소 MPD stricture와 상류 췌관 확장이 보이면 isoattenuating PDAC를 의심해 MRI나 EUS 같은 추가 검사를 고려해야 합니다."
         ],
-        "fig": "fig2",
+        "fig": "fig1,fig2",
         "terms": [
           {
             "t": "Main Pancreatic Duct (MPD) Stricture",
