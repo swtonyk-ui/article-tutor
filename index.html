@@ -149,13 +149,13 @@ function easy(o) {
   const d = el('div', 'easy'); if (o.h) d.append(el('h2', 0, o.h));
   const openInline = Boolean(o.h) || Boolean(P?.sample);
   const more = openInline ? d : el('details', 'more'); if (more !== d) more.append(el('summary', 0, '해설'));
+  (o.p || []).forEach(x => more.append(el('p', 0, x)));
   for (const id of (o.fig || '').split(',')) {
     if (!id) continue;
     if (P.figs?.[id]) d.append(figCard(id));
     else if (P.tables?.[id]) d.append(el('p', 'kind', P.tables[id].title), tableOf(id));
     else if (P.alias?.[id]) { const f = el('div', 'inpic'); f.append(pic(id), ...(places().caps[id] || []).map(t => el('p', 'capt', t))); d.append(f); }  // 화면을 옮기지 않고 그 자리에 잘라 넣는다
   }
-  (o.p || []).forEach(x => more.append(el('p', 0, x)));
   for (const t of o.terms || []) {
     const x = el('div', 'term'); x.append(el('b', 0, t.t), el('p', 0, t.d)); more.append(x);
     if (t.q) x.append(photoButton(t.q, t.imgs));
@@ -1863,7 +1863,7 @@ async function open_(name) {
   if (live) stop(); hideTip(); document.body.classList.remove('empty'); $('nav').hidden = false; status('');
   base = '/p/' + encodeURIComponent(name) + '/'; P = SOLO ? await store('get', name) : await (await fetch(base + 'paper.json')).json();
   if (!P) return welcome();
-  if (P.sample && !P.sentenceNotes) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.sentenceNotes) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
+  if (P.sample && (P.v || 0) < 2) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 2) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
   localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat').slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();
