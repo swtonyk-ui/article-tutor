@@ -1,7 +1,7 @@
 {
   "title": "Imaging diagnosis and staging of pancreatic ductal adenocarcinoma (CC BY 4.0 샘플)",
   "sample": true,
-  "v": 3,
+  "v": 4,
   "license": "출처: Elbanna KY, Jang HJ, Kim TK (2020). Insights into Imaging 11:58 · CC BY 4.0 · DOI: 10.1186/s13244-020-00861-y (PMC7183518)",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7183518/",
@@ -33,9 +33,9 @@
           "d": "종양이 혈관 둘레의 180° 이하로 맞닿으면 abutment, 180°를 초과해 감싸면 encasement로 구분하며 절제 가능성 판정의 핵심 기준입니다.",
           "q": "pancreatic adenocarcinoma SMA encasement CT",
           "imgs": [
-            "pmc3",
-            "sma",
-            "celiac"
+            "ra_stage",
+            "rg_abut",
+            "pmc3"
           ]
         }
       ]
@@ -142,8 +142,8 @@
             "q": "uncinate process pancreas anatomy CT",
             "imgs": [
               "pmc3",
-              "pancreas",
-              "sma"
+              "ra_stage",
+              "pancreas"
             ]
           }
         ]
@@ -186,9 +186,9 @@
             "d": "정상적으로 둥근 SMV 단면이 종양의 침범이나 desmoplastic reaction에 의해 당겨져 눈물방울 모양으로 뾰족해지는 소견으로, 정맥 침범의 높은 특이 소견입니다.",
             "q": "teardrop sign SMV pancreatic cancer CT",
             "imgs": [
-              "pv_thromb",
-              "smv",
-              "pmc3"
+              "ra_teardrop1",
+              "ra_teardrop2",
+              "rg_abut"
             ]
           }
         ]
@@ -383,8 +383,8 @@
       "text": "폐쇄 부위 상류(upstream)의 췌관이나 담관이 늘어나는 소견입니다. CT에서 종괴가 보이지 않더라도 MPD나 CBD의 갑작스러운 폐쇄와 상류 dilatation은 중요한 간접 징후입니다.",
       "query": "double duct sign pancreatic cancer CT",
       "imgs": [
-        "cbd",
-        "pmc3",
+        "rg_dduct1",
+        "rg_dduct2",
         "us_cbd"
       ]
     },
@@ -392,17 +392,17 @@
       "text": "Common bile duct(총담관)입니다. Pancreatic head 종양은 CBD와 MPD를 동시에 막아 double duct sign과 무통성 황달을 유발할 수 있습니다.",
       "query": "common bile duct dilatation pancreatic head CT",
       "imgs": [
-        "cbd",
-        "pmc3",
-        "us_cbd"
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
       ]
     },
     "gallbladder": {
       "text": "담낭(GB)입니다. 원위부 CBD가 종양에 의해 막히면 담즙 배출이 저하되어 담낭이 팽대(distended GB, Courvoisier sign)될 수 있습니다.",
       "query": "distended gallbladder biliary obstruction CT",
       "imgs": [
+        "rg_dduct1",
         "cbd",
-        "pmc3",
         "us_cbd"
       ]
     },
@@ -421,8 +421,8 @@
       "query": "uncinate process pancreas anatomy CT",
       "imgs": [
         "pmc3",
-        "pancreas",
-        "sma"
+        "ra_stage",
+        "pancreas"
       ]
     },
     "smv": {
@@ -430,9 +430,9 @@
       "deeper": "소장과 대장에서 나오는 정맥 피가 모이는 큰 정맥이 SMV이며, 췌장 목(neck) 바로 뒤를 수직으로 지나갑니다.\n\n정맥은 동맥보다 벽이 얇아 종양이 조금만 침범해도 단면 모양이 찌그러지고(teardrop sign), 수술 시 절제 후 정맥을 이어 붙일(재건) 수 있는지가 절제 가능성을 가릅니다.",
       "query": "superior mesenteric vein anatomy CT pancreas",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "sma": {
@@ -440,26 +440,26 @@
       "deeper": "SMA는 복부 대동맥에서 나와 소장 전체와 우측 대장에 동맥 피를 공급하는 생명선입니다.\n\n동맥은 정맥과 달리 절제 후 재건이 극히 어렵고 신경총이 촘촘히 감싸고 있어, 종양이 SMA 둘레의 180°를 넘겨 감싸면(encasement) 수술로 완전 절제가 불가능(unresectable)하다고 판단합니다.",
       "query": "superior mesenteric artery encasement CT",
       "imgs": [
+        "ra_stage",
         "pmc3",
-        "sma",
-        "celiac"
+        "rg_abut"
       ]
     },
     "mpv": {
       "text": "Main portal vein(주문맥)으로 SMV와 splenic vein이 합류해 간으로 혈액을 보냅니다. 종양의 MPV/SMV 접촉 각도와 재건 가능 여부는 borderline resectable 판정의 핵심입니다.",
       "query": "portal vein invasion pancreatic cancer CT",
       "imgs": [
-        "pv",
         "pv_thromb",
-        "smv"
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "celiac": {
       "text": "Celiac axis(CA, 복강동맥)는 대동맥에서 나와 common hepatic artery(CHA), splenic artery, left gastric artery로 분지합니다. CA의 180° 초과 침범은 unresectable 기준입니다.",
       "query": "celiac axis pancreatic cancer CT",
       "imgs": [
-        "celiac",
-        "sma",
+        "ra_stage",
+        "pmc_pni",
         "pmc3"
       ]
     },
@@ -467,9 +467,9 @@
       "text": "Common hepatic artery(총간동맥)입니다. 종양이 CHA에 접촉하더라도 celiac axis나 hepatic artery bifurcation으로 파급되지 않고 재건 가능하면 borderline resectable로 분류합니다.",
       "query": "common hepatic artery anatomy CT",
       "imgs": [
-        "celiac",
-        "sma",
-        "pmc3"
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
       ]
     },
     "ivc": {
@@ -477,17 +477,17 @@
       "query": "inferior vena cava pancreas CT anatomy",
       "imgs": [
         "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut"
       ]
     },
     "aorta": {
       "text": "복부 대동맥(abdominal aorta)입니다. PDAC가 aorta에 직접 접촉하거나 침범하면 NCCN 및 IAP 기준 모두에서 절제 불가능(unresectable)으로 분류합니다.",
       "query": "abdominal aorta celiac SMA CT anatomy",
       "imgs": [
-        "celiac",
-        "sma",
-        "pmc3"
+        "ra_stage",
+        "pmc3",
+        "pmc_pni"
       ]
     },
     "abutment": {
@@ -495,9 +495,9 @@
       "deeper": "CT 횡단면에서 혈관을 시계판(360°)이라고 볼 때, 종양이 혈관 벽의 절반 이하(≤180°)만 닿아 있는 상태를 abutment라고 합니다.\n\n동맥에 180° 이하로 닿으면 바로 수술하기보다 항암치료로 줄인 뒤 수술을 노리는 borderline resectable로 분류합니다.",
       "query": "pancreatic cancer vascular abutment CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "encasement": {
@@ -505,9 +505,9 @@
       "deeper": "CT 단면에서 종양이 혈관 둘레의 절반(>180°)을 넘어 빙 둘러싸고 있는 상태를 encasement라고 합니다.\n\n혈관 벽 깊숙이 침윤했을 가능성이 매우 높아, 주요 동맥(CA·SMA)에 encasement가 보이면 근치적 절제가 불가능한 unresectable 병기로 판정합니다.",
       "query": "pancreatic cancer SMA encasement CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "teardrop sign": {
@@ -515,9 +515,9 @@
       "deeper": "정상 SMV는 axial CT에서 동그랗거나 타원형 단면으로 보입니다.\n\n종양이 정맥 벽에 들러붙어 섬유화(desmoplastic reaction)로 잡아당기면 정맥 한쪽 끝이 종양 쪽으로 뾰족하게 끌려 눈물방울 모양이 되며, 이는 단순 접촉이 아니라 실제 정맥 침범을 강하게 시사합니다.",
       "query": "teardrop sign SMV pancreatic cancer CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "desmoplastic": {
@@ -534,18 +534,18 @@
       "text": "종양이 주변 주요 동맥(SMA, CA, CHA)이나 정맥(SMV, PV)을 침범한 상태입니다. 수술 가능 여부(resectability)와 neoadjuvant therapy 시행 여부를 결정하는 가장 중요한 영상 소견입니다.",
       "query": "pancreatic cancer vascular invasion CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "resectability": {
       "text": "종양을 R0(현미경적 절제연 음성)로 완전 절제할 수 있는지를 평가하는 개념으로, Resectable / Borderline resectable / Unresectable 세 단계로 나눕니다.",
       "query": "pancreatic cancer resectability criteria CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "borderline resectable": {
@@ -553,45 +553,45 @@
       "deeper": "완전 절제 가능(Resectable)과 수술 불가(Unresectable) 사이의 중간 단계입니다.\n\n기술적으로 떼어낼 수는 있어도 혈관에 바짝 붙어 있어 미세 암세포가 남을(R1) 위험이 높습니다. 그래서 먼저 항암치료(neoadjuvant therapy)로 종양을 줄이고 반응이 좋을 때 수술을 진행합니다.",
       "query": "borderline resectable pancreatic cancer CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "unresectable": {
       "text": "원격 전이가 있거나 CA·SMA를 180° 초과해 감싸는(encasement) 등 근치적 절제가 불가능한 국소 진행성 또는 전이성 병기입니다.",
       "query": "locally advanced unresectable pancreatic cancer CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "resectable": {
       "text": "주요 동맥(CA, SMA, CHA)과의 접촉이 없고 정맥(SMV/PV) 접촉이 없거나 180° 이하이면서 윤곽 변형이 없어 일차 수술 절제를 고려할 수 있는 병기입니다.",
       "query": "resectable pancreatic ductal adenocarcinoma CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "locally advanced": {
       "text": "원격 전이는 없지만 주요 혈관(SMA, CA 등) 침범이 심해 당장 근치적 절제가 어려운 국소 진행성 병기입니다. 전체 PDAC의 약 30%가 이 단계에서 진단됩니다.",
       "query": "locally advanced pancreatic cancer CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "neoadjuvant": {
       "text": "수술 전에 먼저 항암화학요법 또는 방사선치료를 시행해 종양 크기를 줄이고 미세전이를 억제해 R0 절제 가능성을 높이는 치료 전략입니다.",
       "query": "borderline resectable pancreatic cancer CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "perineural invasion": {
@@ -599,9 +599,9 @@
       "deeper": "췌장 뒤쪽에는 대동맥·복강동맥·SMA를 감싸는 자율신경 다발(신경총)이 촘촘히 지나갑니다.\n\nPDAC 세포는 이 신경 껍질을 길 삼아 혈관 바깥을 따라 멀리 번집니다. CT에서는 혈관 주변의 맑은 지방층이 뿌옇게 흐려지는 연부조직 음영(stranding)으로 보입니다.",
       "query": "extrapancreatic perineural invasion PDAC CT",
       "imgs": [
+        "pmc_pni",
         "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage"
       ]
     },
     "duodenal": {
@@ -610,7 +610,7 @@
       "imgs": [
         "pmc3",
         "pancreas",
-        "sma"
+        "rg_dduct2"
       ]
     },
     "pancreatic phase": {
@@ -628,27 +628,27 @@
       "deeper": "조영제가 장을 거쳐 정맥(SMV)과 간문맥(portal vein)을 가득 채우는 시점(약 65–70초)입니다.\n\n정맥 혈관이 가장 밝고 균일하게 차므로 정맥 침범과 혈전을 보기 좋고, 정상 간 실질이 밝아져 어두운 간 전이 병변을 찾는 데도 최적입니다.",
       "query": "portal venous phase CT pancreas SMV",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pv_thromb",
+        "ra_teardrop2",
+        "pmc3"
       ]
     },
     "biphasic": {
       "text": "Pancreatic phase(동맥·췌장 실질 평가)와 portal venous phase(정맥·간 전이 평가) 두 시기를 함께 촬영하는 췌장 전용 CT 프로토콜입니다.",
       "query": "biphasic pancreatic protocol CT",
       "imgs": [
+        "ra_stage",
         "pmc3",
-        "sma",
-        "celiac"
+        "pmc2"
       ]
     },
     "multi-planar": {
       "text": "Multi-planar reformatting(MPR)은 얇은 절편(<3 mm) CT 데이터를 axial뿐 아니라 coronal·sagittal 단면으로 재구성하는 기법으로, 종양과 SMA/SMV의 입체적 접촉 각도 평가에 필수입니다.",
       "query": "coronal CT pancreas SMA SMV anatomy",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pmc3",
+        "ra_stage",
+        "pmc2"
       ]
     },
     "secondary signs": {
@@ -682,18 +682,18 @@
       "text": "미국 종합암네트워크(National Comprehensive Cancer Network) 가이드라인으로, CT 혈관 접촉 각도(180°)와 정맥 윤곽 변형·재건 가능성을 기준으로 PDAC 절제 가능성을 분류합니다.",
       "query": "pancreatic cancer staging CT vascular contact",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "iap": {
       "text": "국제췌장학회(International Association of Pancreatology) 합의 기준은 해부학적(Anatomical) 혈관 기준 외에 생물학적(CA 19-9 > 500) 및 환자 전신 상태(Conditional)까지 함께 고려합니다.",
       "query": "borderline resectable pancreatic cancer staging CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "thrombosis": {
@@ -701,8 +701,8 @@
       "query": "portal vein thrombosis pancreatic cancer CT",
       "imgs": [
         "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "hounsfield unit": {
@@ -760,8 +760,8 @@
       "text": "Courvoisier sign은 담석 통증 없이 황달과 함께 담낭이 팽대되어 만져지거나 영상에서 커져 보이는 소견으로, 원위부 CBD를 막는 췌장 두부암 같은 악성 폐쇄를 시사합니다.",
       "query": "Courvoisier sign distended gallbladder CT",
       "imgs": [
+        "rg_dduct1",
         "cbd",
-        "pmc3",
         "us_cbd"
       ]
     },
@@ -769,35 +769,35 @@
       "text": "총담관(CBD)과 주췌관(MPD)이 동시에 확장되어 있는 소견입니다. 췌장 두부(head)나 바터 팽대부 종양이 두 관의 합류부 근처를 함께 막을 때 전형적으로 나타납니다.",
       "query": "double duct sign CT MRCP",
       "imgs": [
-        "cbd",
-        "pmc3",
-        "us_cbd"
+        "rg_dduct1",
+        "rg_dduct2",
+        "pmc3"
       ]
     },
     "splenic vein": {
       "text": "비장정맥(splenic vein)은 비장에서 나와 췌장 체부·미부 뒤쪽을 가로질러 SMV와 합류해 주문맥(MPV)을 이룹니다.",
       "query": "splenic vein portal confluence CT anatomy",
       "imgs": [
-        "pv",
         "pv_thromb",
-        "smv"
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "hepatic artery bifurcation": {
       "text": "총간동맥(CHA)이 고유간동맥(proper hepatic artery)을 거쳐 좌·우 간동맥으로 갈라지는 분지 부위입니다. 종양이 여기까지 침범하면 혈관 재건이 어려워져 절제 가능성이 크게 떨어집니다.",
       "query": "hepatic artery anatomy CT celiac",
       "imgs": [
-        "celiac",
-        "sma",
-        "pmc3"
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
       ]
     },
     "celiac plexus": {
       "text": "복강동맥(celiac axis)과 SMA 기시부 주변을 둘러싼 자율신경총입니다. PDAC가 이 신경총을 침범하면 등 쪽으로 뻗치는 심한 복통과 국소 재발을 유발합니다.",
       "query": "celiac plexus anatomy CT",
       "imgs": [
-        "celiac",
-        "sma",
+        "pmc_pni",
+        "ra_stage",
         "pmc3"
       ]
     },
@@ -805,18 +805,18 @@
       "text": "CT에서 정상적으로 까맣게 보여야 할 혈관 주변 지방층에 뿌연 선상·그물 모양 연부조직 음영이 낀 소견입니다. PDAC에서는 종양의 신경 주위 침윤(perineural invasion)이나 염증을 시사합니다.",
       "query": "peripancreatic fat stranding CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "pmc_pni",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "mpr": {
       "text": "Multi-planar reformatting의 약자로, 얇은 CT 단면을 축상(axial) 외에 관상(coronal)·시상(sagittal) 면으로 재구성해 혈관의 주행 방향을 따라 침범 범위를 입체적으로 확인하는 기법입니다.",
       "query": "coronal MPR CT pancreas SMA SMV",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pmc3",
+        "ra_stage",
+        "pmc2"
       ]
     },
     "ca 19-9": {
@@ -841,9 +841,9 @@
       "text": "종양과 맞닿은 정맥 벽의 매끄러운 둥근 윤곽이 찌그러지거나 톱니처럼 울퉁불퉁해지는 소견으로, 접촉 각도가 180° 이하라도 정맥 벽 침범(borderline resectable)을 뜻합니다.",
       "query": "SMV contour irregularity pancreatic cancer CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "occlusion": {
@@ -851,26 +851,26 @@
       "query": "portal vein occlusion pancreatic cancer CT",
       "imgs": [
         "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop2",
+        "ra_teardrop1"
       ]
     },
     "reconstructible": {
       "text": "종양이 침범한 정맥(SMV/PV) 구간을 함께 절제한 뒤, 위아래의 정상 정맥 끝을 직접 잇거나 이식편(graft)으로 이어 혈류를 복원할 수 있는 상태를 말합니다.",
       "query": "SMV portal vein resection reconstruction pancreas",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop2",
+        "rg_abut",
+        "pv_thromb"
       ]
     },
     "variant arterial anatomy": {
       "text": "간동맥이 SMA에서 분지하는 replaced right hepatic artery 같은 해부학적 혈관 변이를 말합니다. 수술 중 간 혈류를 보존해야 하므로 NCCN 기준에서는 변이 동맥과의 접촉도 별도로 평가합니다.",
       "query": "replaced right hepatic artery SMA CT",
       "imgs": [
-        "celiac",
-        "sma",
-        "pmc3"
+        "ra_stage",
+        "pmc3",
+        "rg_abut"
       ]
     },
     "dynamic mri": {
@@ -967,9 +967,9 @@
       "text": "Common bile duct(CBD)로 간·담낭에서 나온 담즙이 췌장 두부를 통과해 십이지장으로 내려가는 관입니다. 췌장 두부암이 누르면 황달과 담관 확장이 생깁니다.",
       "query": "common bile duct anatomy CT",
       "imgs": [
-        "cbd",
-        "pmc3",
-        "us_cbd"
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
       ]
     },
     "상류": {
@@ -1003,17 +1003,17 @@
       "text": "총담관(CBD)이 막혀 담즙 색소(빌리루빈)가 혈액에 쌓여 피부·공막이 노래지는 증상입니다. 췌장 두부암에서는 흔하지만 uncinate process 암에서는 늦게 나타납니다.",
       "query": "obstructive jaundice biliary dilatation CT",
       "imgs": [
-        "cbd",
-        "pmc3",
-        "us_cbd"
+        "rg_dduct1",
+        "rg_dduct2",
+        "cbd"
       ]
     },
     "담낭": {
       "text": "간 아래에 붙어 담즙을 저장하는 주머니(gallbladder)입니다. 원위부 총담관이 종양으로 막히면 담즙이 빠지지 못해 담낭이 크게 팽대됩니다.",
       "query": "distended gallbladder CT",
       "imgs": [
+        "rg_dduct1",
         "cbd",
-        "pmc3",
         "us_cbd"
       ]
     },
@@ -1037,9 +1037,9 @@
       "text": "전신 항암제를 투여해 종양 크기를 줄이고 눈에 보이지 않는 미세전이를 억제하는 치료입니다. Borderline resectable PDAC에서는 수술 전(neoadjuvant)에 먼저 시행합니다.",
       "query": "borderline resectable pancreatic cancer CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "미세전이": {
@@ -1055,8 +1055,8 @@
       "text": "복강동맥(CA)과 SMA 주변을 둘러싼 신경 다발(celiac plexus, SMA plexus)입니다. PDAC가 잘 침범하는 통로(perineural invasion)입니다.",
       "query": "celiac plexus anatomy CT",
       "imgs": [
-        "celiac",
-        "sma",
+        "pmc_pni",
+        "ra_stage",
         "pmc3"
       ]
     },
@@ -1064,9 +1064,9 @@
       "text": "수술로 원발 종양을 제거한 뒤 원래 수술 부위나 주변 혈관·신경총 자리에 암이 다시 자라나는 현상입니다.",
       "query": "pancreatic cancer local recurrence CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "pmc_pni",
+        "pmc3"
       ]
     },
     "십이지장": {
@@ -1075,7 +1075,7 @@
       "imgs": [
         "pmc3",
         "pancreas",
-        "sma"
+        "rg_dduct2"
       ]
     },
     "위출구": {
@@ -1084,16 +1084,16 @@
       "imgs": [
         "pmc3",
         "pancreas",
-        "sma"
+        "rg_dduct2"
       ]
     },
     "재건": {
       "text": "종양이 침범한 정맥(SMV/PV) 구간을 잘라낸 뒤 양 끝을 이어 붙이거나 인조·자가 혈관으로 혈류를 다시 연결하는 수술 과정(vascular reconstruction)입니다.",
       "query": "portal vein reconstruction pancreas surgery",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop2",
+        "rg_abut",
+        "pv_thromb"
       ]
     },
     "혈전": {
@@ -1101,8 +1101,8 @@
       "query": "portal vein thrombosis CT",
       "imgs": [
         "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "괴사성": {
@@ -1127,9 +1127,9 @@
       "text": "Teardrop sign으로, 정상적으로 둥근 SMV 단면이 종양 침범·섬유화로 한쪽이 뾰족하게 당겨진 axial CT 소견입니다. 정맥 침범을 강하게 시사합니다.",
       "query": "teardrop sign SMV pancreatic cancer CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "협착": {
@@ -1154,9 +1154,9 @@
       "text": "혈관이나 췌장 바깥 경계선(contour)의 매끄러운 모양을 뜻합니다. 정맥 윤곽이 찌그러지면(contour irregularity) 혈관 벽 침범을 시사합니다.",
       "query": "SMV contour irregularity pancreatic cancer CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     }
   },
@@ -1174,18 +1174,18 @@
       "text": "초기 PDAC를 CT에서 놓치는 3대 원인 — 정상 췌장과 비슷한 감쇄(isoattenuating), 작은 크기, 그리고 담관·췌관 확장을 잘 일으키지 않는 uncinate process 위치 — 을 요약한 핵심 문장입니다.",
       "query": "isoattenuating pancreatic adenocarcinoma CT",
       "imgs": [
+        "pmc1",
         "pmc3",
-        "pancreas",
-        "sma"
+        "pancreas"
       ]
     },
     "s003": {
       "text": "Thin-slice multi-phasic CT로 혈관 침범을 평가해 수술 가능성(resectability)을 정하지만, 최근 수술 전 항암치료(neoadjuvant therapy)가 보편화되면서 절제 기준 자체가 계속 진화하고 있다는 뜻입니다.",
       "query": "pancreatic cancer vascular staging CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "s004": {
@@ -1211,43 +1211,43 @@
       "query": "uncinate process pancreas anatomy CT",
       "imgs": [
         "pmc3",
-        "pancreas",
-        "sma"
+        "ra_stage",
+        "pancreas"
       ]
     },
     "s007": {
       "text": "Uncinate process가 pancreatic head 아래쪽에서 혀 모양으로 SMV와 SMA 뒤쪽으로 뻗어 있는 해부학적 위치를 설명하며, 이 때문에 혈관 침범이 잦은 이유를 이해하는 기초가 됩니다.",
       "query": "uncinate process pancreas SMV SMA CT",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pmc3",
+        "ra_stage",
+        "pancreas"
       ]
     },
     "s008": {
       "text": "Uncinate process PDAC는 전체 PDAC의 2.5–10.7%로 드물지 않으므로, 복부 CT 판독 시 pancreatic head 아래 SMV/SMA 뒤쪽을 의식적으로 확인해야 합니다.",
       "query": "uncinate process pancreatic cancer CT",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pmc3",
+        "ra_stage",
+        "pancreas"
       ]
     },
     "s009": {
       "text": "Uncinate process가 SMA, SMV, MPV와 해부학적으로 밀접해 있어 다른 부위 췌장암보다 혈관 encasement(180° 초과 감쌈)가 훨씬 흔하게 발생합니다.",
       "query": "pancreatic cancer SMA encasement CT",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "pmc3",
+        "rg_abut",
+        "ra_teardrop1"
       ]
     },
     "s010": {
       "text": "Uncinate process PDAC는 주변 신경총을 따라 퍼지는 extrapancreatic perineural invasion과 십이지장 침범(68% vs 41%)이 모두 높아 국소 진행과 십이지장 폐쇄 위험이 큽니다.",
       "query": "duodenal invasion pancreatic cancer CT",
       "imgs": [
-        "celiac",
-        "sma",
+        "pmc_pni",
+        "ra_stage",
         "pmc3"
       ]
     },
@@ -1255,36 +1255,36 @@
       "text": "CT는 높은 특이도(82–100%)와 민감도(70–96%)로 PDAC 혈관 침범 평가의 표준 일차 검사(modality of choice)로 자리잡고 있습니다.",
       "query": "pancreatic cancer vascular invasion CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "s012": {
       "text": "얇은 절편(<3 mm, 권장 0.5–1 mm)과 MPR 재구성을 포함한 biphasic CT에서 pancreatic phase로 동맥을, portal venous phase로 정맥을 각각 최적화해 평가해야 합니다.",
       "query": "biphasic pancreatic protocol CT",
       "imgs": [
-        "pv",
-        "pv_thromb",
-        "smv"
+        "ra_stage",
+        "rg_abut",
+        "pv_thromb"
       ]
     },
     "s013": {
       "text": "혈관 둘레 기준 180°를 경계로 180° 이하 접촉은 abutment, 180° 초과는 encasement로 정의하며, 이 각도가 절제 가능성 판정의 가장 객관적인 기준입니다.",
       "query": "pancreatic cancer vascular abutment encasement CT",
       "imgs": [
-        "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut",
+        "pmc3"
       ]
     },
     "s014": {
       "text": "Axial CT에서 정맥(주로 SMV)이 종양이나 섬유화 반응에 당겨져 눈물방울 모양으로 변형되는 teardrop sign은 정맥 벽 침범을 강하게 시사하는 특이 소견입니다.",
       "query": "teardrop sign SMV pancreatic cancer CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_teardrop1",
+        "ra_teardrop2",
+        "rg_abut"
       ]
     },
     "s015": {
@@ -1300,9 +1300,9 @@
       "text": "Uncinate process PDAC는 췌관·담관 확장이 없어 초기에 놓치기 쉬우므로, 췌장 두부 하내측과 SMA/SMV 후방 영역을 항상 주의 깊게 확인해야 한다는 결론입니다.",
       "query": "uncinate process pancreas CT",
       "imgs": [
-        "smv",
-        "pv",
-        "pv_thromb"
+        "ra_stage",
+        "ra_teardrop2",
+        "pmc3"
       ]
     },
     "f1s1": {
@@ -1327,9 +1327,9 @@
       "text": "Fig. 2(a) 초기 portal venous phase CT에서 종괴 없이 MPD stricture와 상류 췌관 확장만 보였던 단계입니다.",
       "query": "main pancreatic duct dilatation stricture CT",
       "imgs": [
-        "pv",
-        "pv_thromb",
-        "smv"
+        "pmc2",
+        "us_mpd",
+        "pancreas"
       ]
     },
     "f2s2": {
@@ -1346,17 +1346,17 @@
       "query": "pancreatic cancer SMA encasement CT",
       "imgs": [
         "pmc3",
-        "sma",
-        "celiac"
+        "ra_stage",
+        "rg_abut"
       ]
     },
     "t1s1": {
       "text": "NCCN(2019)과 IAP(2016) 기준을 비교한 표입니다. 정맥(SMV/PV)은 재건 가능하면 180° 초과도 borderline으로 보지만, 동맥(CA/SMA) 180° 초과 encasement는 모두 unresectable입니다.",
       "query": "pancreatic cancer resectability criteria CT",
       "imgs": [
-        "pv_thromb",
-        "smv",
-        "pmc3"
+        "ra_stage",
+        "rg_abut",
+        "ra_teardrop1"
       ]
     }
   },
@@ -1403,34 +1403,6 @@
       "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Diagram_showing_how_the_pancreas_and_bowel_is_joined_back_together_after_a_Whipple%27s_operation_CRUK_140.svg/960px-Diagram_showing_how_the_pancreas_and_bowel_is_joined_back_together_after_a_Whipple%27s_operation_CRUK_140.svg.png",
       "host": "en.wikipedia.org"
     },
-    "sma": {
-      "title": "Superior Mesenteric Artery (SMA) Anatomy",
-      "page": "https://en.wikipedia.org/wiki/Superior_mesenteric_artery",
-      "full": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Superior_mesenteric_a.gif",
-      "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Superior_mesenteric_a.gif",
-      "host": "en.wikipedia.org"
-    },
-    "smv": {
-      "title": "Superior Mesenteric Vein (SMV) & Portal Confluence",
-      "page": "https://en.wikipedia.org/wiki/Superior_mesenteric_vein",
-      "full": "https://upload.wikimedia.org/wikipedia/commons/3/33/Gray591.png",
-      "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/33/Gray591.png",
-      "host": "en.wikipedia.org"
-    },
-    "pv": {
-      "title": "Portal Vein (MPV) & Splenic Vein Anatomy",
-      "page": "https://en.wikipedia.org/wiki/Portal_vein",
-      "full": "https://upload.wikimedia.org/wikipedia/commons/6/60/Gray591-Portal_vein.png",
-      "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/60/Gray591-Portal_vein.png",
-      "host": "en.wikipedia.org"
-    },
-    "celiac": {
-      "title": "Celiac Axis (CA) & Common Hepatic Artery (CHA) Anatomy",
-      "page": "https://en.wikipedia.org/wiki/Celiac_artery",
-      "full": "https://upload.wikimedia.org/wikipedia/commons/6/65/Gray532.png",
-      "thumb": "https://upload.wikimedia.org/wikipedia/commons/6/65/Gray532.png",
-      "host": "en.wikipedia.org"
-    },
     "cbd": {
       "title": "Common Bile Duct & Gallbladder Anatomy (CRUK)",
       "page": "https://en.wikipedia.org/wiki/Common_bile_duct",
@@ -1472,6 +1444,55 @@
       "full": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Lul_mass_radial_eus.jpg",
       "thumb": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Lul_mass_radial_eus.jpg",
       "host": "en.wikipedia.org"
+    },
+    "ra_stage": {
+      "title": "Pancreatic Cancer CT Staging — Abutment (≤180°) vs Encasement (>180°)",
+      "page": "https://radiologyassistant.nl/abdomen/pancreas/pancreas-carcinoma-1",
+      "full": "https://tse1.mm.bing.net/th/id/OIP.eFqTkPFRn-EtIGC0jKeE8gHaD7?r=0&pid=Api",
+      "thumb": "https://tse1.mm.bing.net/th/id/OIP.eFqTkPFRn-EtIGC0jKeE8gHaD7?r=0&pid=Api",
+      "host": "radiologyassistant.nl"
+    },
+    "rg_abut": {
+      "title": "Pancreatic Head Carcinoma with SMV Abutment (<180°) on CT",
+      "page": "https://www.researchgate.net/figure/CT-scan-showing-pancreatic-head-carcinoma-with-abutment-of-SMV-180-Haziness-of_fig2_348661770",
+      "full": "https://tse4.mm.bing.net/th/id/OIP.DExV7Wh7fum3QTOODqqJhgAAAA?r=0&pid=Api",
+      "thumb": "https://tse4.mm.bing.net/th/id/OIP.DExV7Wh7fum3QTOODqqJhgAAAA?r=0&pid=Api",
+      "host": "researchgate.net"
+    },
+    "ra_teardrop1": {
+      "title": "Teardrop Sign of SMV Invasion on Pancreatic Cancer CT",
+      "page": "https://radiologyassistant.nl/abdomen/pancreas/pancreas-carcinoma-1",
+      "full": "https://tse4.mm.bing.net/th/id/OIP.ORyBqpSDgajzr8BrP-yNwQHaEU?r=0&pid=Api",
+      "thumb": "https://tse4.mm.bing.net/th/id/OIP.ORyBqpSDgajzr8BrP-yNwQHaEU?r=0&pid=Api",
+      "host": "radiologyassistant.nl"
+    },
+    "ra_teardrop2": {
+      "title": "SMV Contour Deformity & Venous Invasion on CT",
+      "page": "https://radiologyassistant.nl/abdomen/pancreas/pancreas-carcinoma-1",
+      "full": "https://tse2.mm.bing.net/th/id/OIP.wlS6GN5vbjQlquwpD72ECgHaEQ?r=0&pid=Api",
+      "thumb": "https://tse2.mm.bing.net/th/id/OIP.wlS6GN5vbjQlquwpD72ECgHaEQ?r=0&pid=Api",
+      "host": "radiologyassistant.nl"
+    },
+    "pmc_pni": {
+      "title": "Extrapancreatic Perineural Invasion in PDAC — MDCT (PMC3893903)",
+      "page": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3893903/",
+      "full": "https://tse2.mm.bing.net/th/id/OIP.7QW8DHFicP_Xa9iWC1Zs2AHaHT?r=0&pid=Api",
+      "thumb": "https://tse2.mm.bing.net/th/id/OIP.7QW8DHFicP_Xa9iWC1Zs2AHaHT?r=0&pid=Api",
+      "host": "pmc.ncbi.nlm.nih.gov"
+    },
+    "rg_dduct1": {
+      "title": "Double Duct Sign — Dilatation of Bile & Pancreatic Ducts on CT",
+      "page": "https://www.researchgate.net/figure/CT-view-showing-dilatation-of-both-the-bile-and-pancreatic-ducts-double-duct-sign_fig1_325209949",
+      "full": "https://tse4.mm.bing.net/th/id/OIP.fQK0Ky3_MWJzdtveVsT93gHaEP?r=0&pid=Api",
+      "thumb": "https://tse4.mm.bing.net/th/id/OIP.fQK0Ky3_MWJzdtveVsT93gHaEP?r=0&pid=Api",
+      "host": "researchgate.net"
+    },
+    "rg_dduct2": {
+      "title": "Pancreatic Head Lesion with Double Duct Sign — Axial CT",
+      "page": "https://www.researchgate.net/figure/An-axial-CT-image-showing-a-lesion-of-the-pancreatic-head-with-double-duct-sign_fig2_343363773",
+      "full": "https://tse2.mm.bing.net/th/id/OIP.eZgojjyz9oNZ_pVkXnDaAgHaE0?r=0&pid=Api",
+      "thumb": "https://tse2.mm.bing.net/th/id/OIP.eZgojjyz9oNZ_pVkXnDaAgHaE0?r=0&pid=Api",
+      "host": "researchgate.net"
     }
   }
 }
