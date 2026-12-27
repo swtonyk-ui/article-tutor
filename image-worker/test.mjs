@@ -122,7 +122,7 @@ async function run() {
     const noBind = await worker.fetch(new Request('https://w.example/ai', {
       method: 'POST',
       headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: '@cf/qwen/qwen3.8-27b', prompt: 'hello' }),
+      body: JSON.stringify({ model: '@cf/google/gemma-3-12b-it', prompt: 'hello' }),
     }), ENV);
     assert.equal(noBind.status, 503);
 
@@ -140,20 +140,20 @@ async function run() {
     const okAi = await worker.fetch(new Request('https://w.example/ai', {
       method: 'POST',
       headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', prompt: 'Explain PDAC', schema: { type: 'object', properties: { text: { type: 'string' } } } }),
+      body: JSON.stringify({ model: '@cf/mistralai/mistral-small-3.1-24b-instruct', prompt: 'Explain PDAC', schema: { type: 'object', properties: { text: { type: 'string' } } } }),
     }), mockEnv);
     assert.equal(okAi.status, 200);
-    assert.equal(calledModel, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    assert.equal(calledModel, '@cf/mistralai/mistral-small-3.1-24b-instruct');
     const aiBody = await okAi.json();
     assert.equal(JSON.parse(aiBody.text).text, 'ok');
 
-    // Disallowed model falls back to fast Korean-clean Gemma 4 26B A4B
+    // Disallowed model falls back to fast non-thinking Gemma 3 12B
     await worker.fetch(new Request('https://w.example/ai', {
       method: 'POST',
       headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: '@cf/unknown/evil-model', prompt: 'hi' }),
     }), mockEnv);
-    assert.equal(calledModel, '@cf/google/gemma-4-26b-a4b-it');
+    assert.equal(calledModel, '@cf/google/gemma-3-12b-it');
 
     // FREE_AI_SAMPLE_ONLY blocks non-sample PDF requests on free Gemini tier (even with spoofed sample:true)
     const blockedNonSample = await worker.fetch(new Request('https://w.example/ai', {
@@ -168,14 +168,14 @@ async function run() {
       const r = await worker.fetch(new Request('https://w.example/ai', {
         method: 'POST',
         headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.77' },
-        body: JSON.stringify({ model: '@cf/qwen/qwen3.8-27b', prompt: 'ping ' + i }),
+        body: JSON.stringify({ model: '@cf/google/gemma-3-12b-it', prompt: 'ping ' + i }),
       }), mockEnv);
       assert.equal(r.status, 200);
     }
     const limitedAi = await worker.fetch(new Request('https://w.example/ai', {
       method: 'POST',
       headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.77' },
-      body: JSON.stringify({ model: '@cf/qwen/qwen3.8-27b', prompt: 'ping 13' }),
+      body: JSON.stringify({ model: '@cf/google/gemma-3-12b-it', prompt: 'ping 13' }),
     }), mockEnv);
     assert.equal(limitedAi.status, 429);
   }
