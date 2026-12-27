@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; frame-src https://accounts.google.com; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://accounts.google.com https://api.euihak.com https://*.workers.dev https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; frame-src https://accounts.google.com; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://accounts.google.com https://api.euihak.com https://*.workers.dev https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://cdn.ncbi.nlm.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org https://tse1.mm.bing.net https://tse2.mm.bing.net https://tse3.mm.bing.net https://tse4.mm.bing.net">
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template:auto auto 1fr/1fr 360px;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;background:#fff;word-break:keep-all}
 body.empty{grid-template:auto 1fr/1fr}body.empty aside,body.empty #talk,body.empty #nav{display:none}
@@ -90,6 +90,9 @@ const SOLO = !/^(127\.0\.0\.1|localhost)$|\.ts\.net$/.test(location.hostname) ||
 // Cloudflare Workers 초대제 로그인 프록시 설정 (worker/README.md 참고). 비워두면 본인 API 키 모드로 동작한다.
 const PROXY_URL = '';        // 예: 'https://article-tutor-proxy.your-id.workers.dev'
 const GOOGLE_CLIENT_ID = ''; // 예: '1234567890-xxxx.apps.googleusercontent.com'
+// 무료 의학 이미지 검색 Cloudflare Worker 주소 (image-worker 배포 후 입력). 비워 두면 Wikipedia/Commons 사용.
+const IMAGE_PROXY_URL = '';
+const imageProxy = () => { const u = (IMAGE_PROXY_URL || localStorage.getItem('image_proxy_url') || '').trim().replace(/\/+$/, ''); return /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u) ? u : ''; };
 // ===== 음성 대화 조절 값 =====
 const MODEL = 'gemini-live-1', VOICE = 'Kore';
 const SILENCE_MS = 500;        // 말이 끝났다고 보는 침묵 길이. 말이 자꾸 끊기면 700으로
@@ -154,7 +157,7 @@ function photo(q, imgs, changed = () => {}) {
     if (all.length > 1) cap.append(button('다른 사진', () => { i = (i + 1) % all.length; draw(); }));
     f.replaceChildren(withAsk(b, im, x.title, '웹에서 찾은 참고 사진. 제목: ' + x.title), cap); changed();
   };
-  if (imgs?.length) { all = [...imgs]; draw(); } else { note('사진 찾는 중…'); (SOLO ? commons(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.'); }, e => note('사진 검색 실패: ' + e.message)); }
+  if (imgs?.length) { all = [...imgs]; draw(); } else { note('사진 찾는 중…'); (SOLO ? findImages(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.'); }, e => note('사진 검색 실패: ' + e.message)); }
   return f;
 }
 function photoButton(q, imgs, changed = () => {}) { const d = el('div'); let f; d.append(button('사진', () => { if (f) { f.hidden = !f.hidden; changed(); } else d.append(f = photo(q, imgs, changed)); })); return d; }
@@ -952,6 +955,19 @@ async function commons(query) {
   }
   return { images: found };
 }
+async function findImages(query) {
+  const proxy = imageProxy();
+  if (proxy) {
+    try {
+      const r = await fetch(proxy + '/search?' + new URLSearchParams({ q: query }));
+      if (r.ok) {
+        const d = await r.json();
+        if (d.images?.length) return d;
+      }
+    } catch {}
+  }
+  return commons(query);
+}
 // 쪽 그림 위에 투명한 글자를 얹어 드래그할 수 있게 한다.
 // 그림이나 표 설명글의 첫 줄(번호까지 맞는 것)
 const captionLine = (L, k, y) => L.find(l => Math.abs(l[1] - y) < .01 && RegExp(`^\\s*(fig(ure|\\.)?|table)\\s*${k.replace(/\D/g, '')}(?!\\d)`, 'i').test(l[4]));
@@ -1307,7 +1323,12 @@ function showNotes(ns = notesOf(P.title), quiet) {
 async function pixels(im) {  // 다른 사이트의 사진은 그대로 잘라 낼 수 없어 작은 사진을 다시 받는다
   const url = im.dataset.thumb; if (!url) return im;
   const copy = new Image(); copy.crossOrigin = 'anonymous'; copy.referrerPolicy = 'no-referrer';
-  copy.src = SOLO ? await (await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' })).blob().then(b => URL.createObjectURL(b)) : (await post('/pic', { url })).data;
+  if (SOLO) {
+    const getBlob = async u => { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); };
+    const proxy = imageProxy();
+    const blob = await getBlob(url).catch(e => proxy ? getBlob(proxy + '/img?' + new URLSearchParams({ url })) : Promise.reject(e));
+    copy.src = URL.createObjectURL(blob);
+  } else copy.src = (await post('/pic', { url })).data;
   await copy.decode(); return copy;
 }
 function cut(im, x, y, w, h, max, mask) { const k = Math.min(1, max / Math.max(w, h)), c = el('canvas'); c.width = Math.max(1, w * k); c.height = Math.max(1, h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, x, y, w, h, 0, 0, c.width, c.height); if (mask) { const W = im.naturalWidth, H = im.naturalHeight; g.fillRect((mask[0] * W - x) * k, (mask[1] * H - y) * k, (mask[2] - mask[0]) * W * k, (mask[3] - mask[1]) * H * k); } return c.toDataURL('image/jpeg', .85); }
