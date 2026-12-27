@@ -87,11 +87,13 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 <style>
 .fix{margin:8px 0 4px;padding:8px 10px;border-left:3px solid #1a7f37;background:#f3faf4}.fix b{display:block;font-size:13px;color:#1a7f37}.fix p{margin:4px 0}.fix .why{font-size:14px;color:#444}.fix .orig{color:#777;text-decoration:line-through;text-decoration-color:#c33}
 .lecture{max-width:1040px;margin:0 auto}.lecture-visual{margin:0 auto 18px}.lecture .pic{width:100%;max-width:1040px}.lecture-slide{display:block;width:100%;max-width:none!important;max-height:none!important;cursor:zoom-in}.lecture-script{max-width:920px;margin:0 auto 30px;border-top:1px solid #ccc;padding:16px 4px 0;font-size:18px;line-height:1.8}.lecture-script p{margin:0 0 14px}
-@media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}}
+#keyGate{border:0;border-radius:16px;padding:20px;max-width:440px;width:calc(100vw - 28px);background:#fff;color:#111;box-shadow:0 16px 48px #0004}#keyGate::backdrop{background:#0007}
+#keyGate h3{margin:0 0 8px;font-size:17px;padding-right:28px}#keyGate .kg-desc{margin:0 0 12px;font-size:13.5px;color:#555;line-height:1.55}#keyGate .kg-x{position:absolute;top:12px;right:12px;border:0;background:none;font-size:16px;padding:4px 8px;min-height:0;color:#666}#keyGate form{border:0;padding:0;margin:8px 0}#keyGate .kg-ok{background:#eaf7ee;color:#146c2e;border:1px solid #bfe6cb;border-radius:10px;padding:12px;margin:10px 0 12px;font-size:14px;line-height:1.5}
+@media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}#keyGate{padding:18px 16px}}
 </style>
 <header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" multiple hidden><button id="more">설정</button><button id="talk" hidden>대화 시작</button></header>
 <nav id="nav" aria-label="논문 탐색"><div id="tabs"></div><div id="jump"><div id="pager" hidden><button type="button" id="prevPg" aria-label="이전 쪽">◀</button><select id="pagePick" aria-label="쪽 이동"></select><button type="button" id="nextPg" aria-label="다음 쪽">▶</button></div><select id="figPick" aria-label="그림과 표 이동" hidden></select></div></nav>
-<main id="stage" tabindex="0"></main><button id="back" aria-label="닫기" title="닫기" hidden>✕</button><dialog id="big"></dialog>
+<main id="stage" tabindex="0"></main><button id="back" aria-label="닫기" title="닫기" hidden>✕</button><dialog id="big"></dialog><dialog id="keyGate"></dialog>
 <aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 고쳐 쓰기 사용</label><label id="voice"><input type="checkbox"> 음성 대화 사용</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
 <script>
@@ -748,6 +750,7 @@ const AI_TABS = [
   },
 ];
 const savedKeys = () => Object.keys(KEYS).filter(k => localStorage[k + 'Key']);
+const hasPersonalKey = () => !SOLO || savedKeys().length > 0;
 const hasKey = () => !SOLO || savedKeys().length > 0 || Boolean(imageProxy());
 const providerConnected = id => id === 'extra' ? Boolean(localStorage.groqKey || imageProxy()) : id === 'worker' ? Boolean(imageProxy()) : Boolean(localStorage[id + 'Key']);
 async function saveKey(v, kind = 'gemini') {
@@ -756,6 +759,66 @@ async function saveKey(v, kind = 'gemini') {
   if (!r.ok) throw Error(`${who}이(가) 이 키를 거절했습니다(${r.status}).`);
   localStorage[kind + 'Key'] = v;
   localStorage.aiProvider = kind;
+}
+function requireApiForUpload(files, onProceed) {
+  const onlyJson = Array.isArray(files) && files.length > 0 && files.every(f => /\.json$/i.test(f.name));
+  if (hasPersonalKey() || onlyJson) { onProceed(); return; }
+  const dlg = $('keyGate');
+  let kind = 'gemini';
+  const kinds = [['gemini', 'Gemini', '무료/유료'], ['claude', 'Claude', '유료'], ['openai', 'Codex', '유료'], ['groq', 'Groq', '무료']];
+  const render = () => {
+    dlg.replaceChildren();
+    const x = button('✕', () => dlg.close()); x.className = 'kg-x'; x.type = 'button'; x.setAttribute('aria-label', '닫기');
+    const title = el('h3', 0, '내 논문 분석은 AI API 키 연결이 필요합니다');
+    const desc = el('p', 'kg-desc', '샘플 논문과 의학 사진 검색은 무료로 바로 볼 수 있습니다. 본인 PDF·Word 논문을 번역·해설하려면 무료 Gemini(카드 불필요) 등 AI API 키를 먼저 연결해 주세요. 키는 이 기기 브라우저에만 저장됩니다.');
+    const pills = el('div', 'ai-tabs');
+    for (const [id, label, tag] of kinds) {
+      const b = el('button', 'ai-tab' + (id === kind ? ' on' : ''));
+      b.type = 'button'; b.append(label, ' ', el('span', 'tag', tag));
+      b.onclick = () => { kind = id; render(); };
+      pills.append(b);
+    }
+    const [label, , url] = KEYS[kind];
+    const form = el('form'), inp = el('input'), go = el('button', 'on', '연결 확인 후 시작'), msg = el('p', 'kind');
+    inp.type = 'password'; inp.placeholder = label + ' API 키 붙여넣기'; inp.setAttribute('aria-label', label + ' API 키'); inp.autocomplete = 'off';
+    msg.setAttribute('role', 'status');
+    form.append(inp, go);
+    const links = el('div', 'row');
+    links.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
+    const privacy = el('p', 'tier-note ' + (kind === 'gemini' || kind === 'groq' ? 'free' : 'paid'),
+      kind === 'gemini' ? '무료 키는 Google 정책상 입력이 학습에 기록될 수 있습니다. 미발표 원고는 유료 키를 권장합니다.'
+        : kind === 'groq' ? 'Groq 무료 키는 제공사 정책상 입력이 데이터에 기록될 수 있습니다.'
+        : '유료 API 전용이며 제공사 정책상 입력을 모델 학습에 사용하지 않습니다.');
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const v = inp.value.trim();
+      if (!v) { msg.textContent = label + ' API 키를 붙여넣어 주세요.'; inp.focus(); return; }
+      go.disabled = true; msg.textContent = label + ' API 연결을 확인하는 중…';
+      try {
+        await saveKey(v, kind);
+        if (files?.length) {
+          dlg.close();
+          onProceed();
+        } else {
+          dlg.replaceChildren();
+          const x2 = button('✕', () => dlg.close()); x2.className = 'kg-x'; x2.type = 'button'; x2.setAttribute('aria-label', '닫기');
+          const okBox = el('div', 'kg-ok', `✓ ${label} API 연결이 확인되었습니다! 이제 PDF · Word 논문을 올릴 수 있습니다.`);
+          const startBtn = el('button', 'on', 'PDF · Word 파일 고르고 시작 →');
+          startBtn.type = 'button'; startBtn.style.width = '100%';
+          startBtn.onclick = () => { dlg.close(); onProceed(); };
+          dlg.append(x2, el('h3', 0, 'API 연결 완료'), okBox, startBtn);
+          if (!P) welcome(true);
+        }
+      } catch (err) {
+        go.disabled = false;
+        msg.textContent = '연결 실패: ' + err.message;
+      }
+    };
+    dlg.append(x, title, desc, pills, form, links, privacy, msg);
+  };
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+  render();
+  dlg.showModal();
 }
 async function syncPick(selectName) {
   const papers = SOLO ? await store('getAllKeys') : (await (await fetch('/papers')).json()).papers;
@@ -833,9 +896,12 @@ function workerForm(onChanged) {
   };
   row.append(inp, save);
   const actions = el('div', 'row');
-  actions.append(el('span', 'kind', '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'));
+  actions.append(
+    outside('직접 배포 가이드 ↗', 'https://github.com/swtonyk-ui/article-tutor/tree/main/image-worker#readme'),
+    outside('Cloudflare Workers ↗', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/deploy-to-workers'),
+  );
   if (localStorage.getItem('image_proxy_url')) actions.append(button('연결 해제', () => { localStorage.removeItem('image_proxy_url'); if (localStorage.aiProvider === 'worker') localStorage.removeItem('aiProvider'); onChanged?.(); }));
-  box.append(h, row, actions, note);
+  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 서버가 이미 연결되어 있어 일반 사용자는 따로 설정할 필요가 없습니다. 직접 띄운 Worker를 쓰고 싶을 때만 주소를 입력하세요.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
   return box;
 }
 let lastAiTab = '';
@@ -844,7 +910,7 @@ function apiKeyCard(onChanged) {
   head.append(badge); card.append(head);
 
   const act0 = activeProvider();
-  const defaultTab = (act0 === 'groq' || act0 === 'worker') ? 'extra' : (AI_TABS.some(t => t.id === act0) ? act0 : 'gemini');
+  const defaultTab = (act0 === 'groq' || act0 === 'worker') ? (hasPersonalKey() ? 'extra' : 'gemini') : (AI_TABS.some(t => t.id === act0) ? act0 : 'gemini');
   let tabId = AI_TABS.some(t => t.id === lastAiTab) ? lastAiTab : defaultTab;
   lastAiTab = tabId;
 
@@ -856,9 +922,10 @@ function apiKeyCard(onChanged) {
   const tabBtns = new Map();
   const syncBadge = () => {
     const act = activeProvider();
-    badge.textContent = !SOLO ? '맥 서버 연결' : !hasKey() ? '연결 필요'
+    badge.textContent = !SOLO ? '맥 서버 연결'
+      : !hasPersonalKey() ? (imageProxy() ? '샘플·사진 무료 · 내 논문 키 필요' : '연결 필요')
       : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
-    badge.className = 'badge' + (hasKey() ? ' ok' : '');
+    badge.className = 'badge' + (hasPersonalKey() ? ' ok' : '');
     for (const t of AI_TABS) {
       const b = tabBtns.get(t.id);
       if (!b) continue;
@@ -964,8 +1031,8 @@ function uploadCard(onDone) {
   const card = el('section', 'card'), drop = el('div', 'dropzone'), said = el('p', 'kind');
   const btn = el('button', 'on', '＋ PDF · Word(docx) 파일 고르기'); btn.type = 'button';
   drop.append(btn, el('p', 0, '또는 여기로 논문·강의록 파일을 끌어다 놓으세요 (PDF, Word, 백업 JSON)'));
-  const run = files => { if (!files?.length) return; (SOLO ? importFiles(files, m => { said.textContent = m; }) : upload(files)).then(onDone); };
-  drop.onclick = () => $('file').click();
+  const run = files => { if (!files?.length) return; requireApiForUpload(files, () => (SOLO ? importFiles(files, m => { said.textContent = m; }) : upload(files)).then(onDone)); };
+  drop.onclick = () => requireApiForUpload(null, () => $('file').click());
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); run([...e.dataTransfer.files]); };
@@ -1529,14 +1596,14 @@ function applyKo(d, have) {
 function koPage(n) {
   const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = pageView(n);
   const need = d ? sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
-  if (!need.length || !hasKey()) return Promise.resolve(have);
+  if (!need.length || !hasPersonalKey()) return Promise.resolve(have);
   if (!koWait.has(key)) koWait.set(key, gemini(FAST, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
     .then(g => { need.forEach((x, i) => have[x] = g.ko[i] || ''); try { localStorage[key] = JSON.stringify(have); } catch {} return have; }).finally(() => koWait.delete(key)));
   return koWait.get(key);
 }
 function bilingual(d, n) {
   const me = P, key = 'ko:' + me.title + ':' + n, cached = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
-  const needsNet = hasKey() && sents(d).some(x => !(x in cached) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  const needsNet = hasPersonalKey() && sents(d).some(x => !(x in cached) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
   if (Object.keys(cached).length) applyKo(d, cached);
   if (needsNet && !live && !guiding) status(`${n}쪽 한글 번역 중…`);
   koPage(n).then(have => { applyKo(d, have); if (needsNet && P === me && !live && !guiding && $('status').textContent === `${n}쪽 한글 번역 중…`) status(''); }, e => { if (!d.isConnected) return; if (P === me && !live && !guiding) status(''); const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).catch(() => {});
@@ -1979,7 +2046,7 @@ async function open_(name) {
 let guiding = null, guideSeq = 0;
 async function guide(name, force = false) {
   const mine = P, at = seq;
-  if (!mine?.pages || (!force && (!hasKey() || guiding === mine))) return;
+  if (!mine?.pages || (!force && (!hasPersonalKey() || guiding === mine))) return;
   const gid = ++guideSeq;
   guiding = mine;
   const save = () => SOLO ? store('put', mine, name) : post('/guide', { name, intro: mine.intro, heads: mine.heads });
@@ -2027,10 +2094,10 @@ async function upload(files) {
   }
 }
 $('brand').onclick = () => welcome();
-$('add').onclick = () => $('file').click();
-$('file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; SOLO ? importFiles(fs) : upload(fs); };
+$('add').onclick = () => requireApiForUpload(null, () => $('file').click());
+$('file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; requireApiForUpload(fs, () => SOLO ? importFiles(fs) : upload(fs)); };
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); if (e.target.closest?.('.dropzone')) return; if (e.dataTransfer.files.length) SOLO ? importFiles([...e.dataTransfer.files]) : upload([...e.dataTransfer.files]); });
+addEventListener('drop', e => { e.preventDefault(); if (e.target.closest?.('.dropzone')) return; if (e.dataTransfer.files.length) { const fs = [...e.dataTransfer.files]; requireApiForUpload(fs, () => SOLO ? importFiles(fs) : upload(fs)); } });
 (async () => {
   const r = SOLO ? { papers: await store('getAllKeys'), errors: [] } : await (await fetch('/papers')).json();
   $('more').onclick = setup;
