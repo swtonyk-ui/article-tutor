@@ -413,7 +413,11 @@ $('stage').addEventListener('scroll', follow, { passive: true });
 function mark(id, pageNum) {
   let activeBtn = null;
   document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.id === id; b.classList.toggle('on', on); if (on) activeBtn = b; });
-  activeBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  if (activeBtn) {
+    const bar = $('tabs'), l = activeBtn.offsetLeft, r = l + activeBtn.offsetWidth;
+    if (l < bar.scrollLeft) bar.scrollTo({ left: Math.max(0, l - 12), behavior: 'smooth' });
+    else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: r - bar.clientWidth + 12, behavior: 'smooth' });
+  }
   if (P?.pages) {
     const n = pageNum || +(/^p(\d+)$/.exec(id)?.[1] || /^p(\d+)$/.exec(view)?.[1] || 0);
     if (n >= 1 && n <= P.pages) {
@@ -830,75 +834,112 @@ function workerForm(onChanged) {
   box.append(h, row, actions, note);
   return box;
 }
+let lastAiTab = '';
 function apiKeyCard(onChanged) {
-  const card = el('section', 'card'), head = el('h2', 0, 'AI 모델 · 연결'), act = activeProvider();
-  const actLabel = !SOLO ? '맥 서버 연결' : !hasKey() ? '연결 필요'
-    : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
-  const badge = el('span', 'badge' + (hasKey() ? ' ok' : ''), actLabel);
+  const card = el('section', 'card'), head = el('h2', 0, 'AI 모델 · 연결'), badge = el('span', 'badge');
   head.append(badge); card.append(head);
 
-  let tabId = (act === 'groq' || act === 'worker') ? 'extra' : (AI_TABS.some(t => t.id === act) ? act : 'gemini');
+  const act0 = activeProvider();
+  const defaultTab = (act0 === 'groq' || act0 === 'worker') ? 'extra' : (AI_TABS.some(t => t.id === act0) ? act0 : 'gemini');
+  let tabId = AI_TABS.some(t => t.id === lastAiTab) ? lastAiTab : defaultTab;
+  lastAiTab = tabId;
+
   const tabsBar = el('div', 'ai-tabs'), body = el('div');
-  const renderPanel = () => {
-    const tab = AI_TABS.find(t => t.id === tabId) || AI_TABS[0];
-    tabsBar.replaceChildren(...AI_TABS.map(t => {
-      const b = el('button', 'ai-tab' + (t.id === tab.id ? ' on' : ''));
-      b.type = 'button';
-      if (providerConnected(t.id)) b.append(el('span', 'dot'));
-      b.append(t.label, ' ', el('span', 'tag', t.tag));
-      b.onclick = () => {
-        tabId = t.id;
-        if (t.id !== 'extra' && providerConnected(t.id)) {
-          localStorage.aiProvider = t.id;
-          badge.textContent = KEYS[t.id][0] + ' 사용 중';
-          badge.className = 'badge ok';
-        }
-        renderPanel();
-      };
-      return b;
-    }));
+  const mRow = el('div', 'model-row'), mSel = el('select'), tierNote = el('p', 'tier-note'), formSlot = el('div');
+  mRow.append(el('label', 0, '모델'), mSel);
+  body.append(mRow, tierNote, formSlot);
 
-    body.replaceChildren();
-    // 세부 모델 선택 드롭다운
-    const mRow = el('div', 'model-row'), mSel = el('select');
-    mRow.append(el('label', 0, '모델'), mSel);
-    let currentChoice = tab.id === 'extra'
-      ? ((localStorage.aiProvider === 'groq' ? 'groq:' + (localStorage['aiModel:groq'] || 'openai/gpt-oss-120b') : 'worker:' + (localStorage['aiModel:worker'] || FAST)))
-      : (localStorage['aiModel:' + tab.id] || tab.models[0].id);
-    if (!tab.models.some(m => m.id === currentChoice)) currentChoice = tab.models[0].id;
-    tab.models.forEach(m => {
-      const o = el('option', 0, m.label);
-      o.value = m.id;
-      if (m.id === currentChoice) o.selected = true;
-      mSel.append(o);
-    });
-    const activeChoice = tab.models.find(m => m.id === currentChoice) || tab.models[0];
-    mSel.onchange = () => {
-      const picked = tab.models.find(m => m.id === mSel.value) || tab.models[0];
-      if (tab.id === 'extra') {
-        localStorage['aiModel:' + picked.prov] = picked.model;
-        if (providerConnected(picked.prov)) localStorage.aiProvider = picked.prov;
-      } else {
-        localStorage['aiModel:' + tab.id] = picked.id;
-        if (providerConnected(tab.id)) localStorage.aiProvider = tab.id;
-      }
-      onChanged?.();
-    };
-    body.append(mRow);
-
-    // 무료/유료 데이터 기록 안내 (1줄)
-    const isFree = Boolean(activeChoice.free);
-    const noteText = isFree ? (tab.freeNote || tab.paidNote) : (tab.paidNote || tab.freeNote);
-    if (noteText) body.append(el('p', 'tier-note ' + (isFree ? 'free' : 'paid'), noteText));
-
-    // 현재 선택한 탭의 입력창 딱 1개만 표시 (접기 없음)
-    if (tab.id === 'extra') {
-      body.append(activeChoice.prov === 'groq' ? keyForm('groq', onChanged) : workerForm(onChanged));
-    } else {
-      body.append(keyForm(tab.kind, onChanged));
+  const tabBtns = new Map();
+  const syncBadge = () => {
+    const act = activeProvider();
+    badge.textContent = !SOLO ? '맥 서버 연결' : !hasKey() ? '연결 필요'
+      : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
+    badge.className = 'badge' + (hasKey() ? ' ok' : '');
+    for (const t of AI_TABS) {
+      const b = tabBtns.get(t.id);
+      if (!b) continue;
+      b.classList.toggle('on', t.id === tabId);
+      const hasDot = b.querySelector('.dot');
+      if (providerConnected(t.id) && !hasDot) b.prepend(el('span', 'dot'));
+      else if (!providerConnected(t.id) && hasDot) hasDot.remove();
     }
   };
-  renderPanel();
+
+  let mountedFormKey = '';
+  const getCurrentChoice = tab => {
+    let cur = tab.id === 'extra'
+      ? (localStorage['aiModel:extra'] || (localStorage.aiProvider === 'groq' ? 'groq:' + (localStorage['aiModel:groq'] || 'openai/gpt-oss-120b') : 'worker:' + (localStorage['aiModel:worker'] || FAST)))
+      : (localStorage['aiModel:' + tab.id] || tab.models[0].id);
+    if (!tab.models.some(m => m.id === cur)) cur = tab.models[0].id;
+    return tab.models.find(m => m.id === cur) || tab.models[0];
+  };
+
+  const syncDetails = (tab, choice, forceForm = false) => {
+    const isFree = Boolean(choice.free);
+    const noteText = isFree ? (tab.freeNote || tab.paidNote) : (tab.paidNote || tab.freeNote);
+    tierNote.textContent = noteText || '';
+    tierNote.className = 'tier-note ' + (isFree ? 'free' : 'paid');
+    tierNote.hidden = !noteText;
+
+    const formKey = tab.id === 'extra' ? (choice.prov === 'groq' ? 'groq' : 'worker') : tab.kind;
+    if (forceForm || mountedFormKey !== formKey) {
+      const st = $('stage'), prevTop = st.scrollTop, prevH = body.offsetHeight;
+      if (prevH) body.style.minHeight = prevH + 'px';
+      mountedFormKey = formKey;
+      formSlot.replaceChildren(formKey === 'worker' ? workerForm(onChanged) : keyForm(formKey, onChanged));
+      st.scrollTop = prevTop;
+      requestAnimationFrame(() => { body.style.minHeight = ''; st.scrollTop = prevTop; });
+    }
+  };
+
+  const syncTab = () => {
+    const tab = AI_TABS.find(t => t.id === tabId) || AI_TABS[0];
+    const choice = getCurrentChoice(tab);
+    mSel.replaceChildren(...tab.models.map(m => {
+      const o = el('option', 0, m.label);
+      o.value = m.id;
+      if (m.id === choice.id) o.selected = true;
+      return o;
+    }));
+    syncBadge();
+    syncDetails(tab, choice);
+  };
+
+  for (const t of AI_TABS) {
+    const b = el('button', 'ai-tab');
+    b.type = 'button';
+    b.append(t.label, ' ', el('span', 'tag', t.tag));
+    b.onclick = () => {
+      const st = $('stage'), prevTop = st.scrollTop;
+      tabId = lastAiTab = t.id;
+      if (t.id !== 'extra' && providerConnected(t.id)) localStorage.aiProvider = t.id;
+      syncTab();
+      st.scrollTop = prevTop;
+      requestAnimationFrame(() => { st.scrollTop = prevTop; });
+    };
+    tabBtns.set(t.id, b);
+    tabsBar.append(b);
+  }
+
+  mSel.onchange = () => {
+    const st = $('stage'), prevTop = st.scrollTop;
+    const tab = AI_TABS.find(t => t.id === tabId) || AI_TABS[0];
+    const picked = tab.models.find(m => m.id === mSel.value) || tab.models[0];
+    if (tab.id === 'extra') {
+      localStorage['aiModel:extra'] = picked.id;
+      localStorage['aiModel:' + picked.prov] = picked.model;
+      if (providerConnected(picked.prov)) localStorage.aiProvider = picked.prov;
+    } else {
+      localStorage['aiModel:' + tab.id] = picked.id;
+      if (providerConnected(tab.id)) localStorage.aiProvider = tab.id;
+    }
+    syncBadge();
+    syncDetails(tab, picked);
+    st.scrollTop = prevTop;
+    requestAnimationFrame(() => { st.scrollTop = prevTop; });
+  };
+
+  syncTab();
   card.append(tabsBar, body);
   card.append(el('p', 'privacy-note', SOLO
     ? '보안: 서버·DB 없이 API 키와 논문은 이 기기 브라우저에만 저장됩니다. 무료 티어는 제공사 정책상 입력이 데이터·학습에 기록될 수 있으므로 미발표 원고는 유료 키를 권장합니다.'
@@ -953,7 +994,8 @@ function paperListCard(papers, onRemoved) {
   card.append(list);
   return card;
 }
-async function welcome() {
+async function welcome(keepScroll = false) {
+  const prevTop = keepScroll ? $('stage').scrollTop : 0;
   if (live) stop();
   P = null; setHome(null); seq++; view = ''; status(''); hideTip();
   document.body.classList.add('empty');
@@ -964,20 +1006,22 @@ async function welcome() {
   hero.append(logo, el('h1', 0, 'Article Tutor'), el('p', 0, '의학 논문과 강의록을 원문·번역·해설로 읽고, 모르는 표현은 드래그와 질문으로 바로 확인하세요.'));
   wrap.append(hero, samplePaperCard());
   if (SOLO && !hasKey()) {
-    wrap.append(apiKeyCard(() => welcome()), uploadCard());
+    wrap.append(apiKeyCard(() => welcome(true)), uploadCard());
   } else {
     wrap.append(uploadCard());
-    const list = paperListCard(papers, () => welcome());
+    const list = paperListCard(papers, () => welcome(true));
     if (list) wrap.append(list);
-    if (SOLO) wrap.append(apiKeyCard(() => welcome()));
+    if (SOLO) wrap.append(apiKeyCard(() => welcome(true)));
   }
   if (SOLO && !hasKey()) {
-    const list = paperListCard(papers, () => welcome());
+    const list = paperListCard(papers, () => welcome(true));
     if (list) wrap.append(list);
   }
-  $('stage').replaceChildren(wrap); $('stage').scrollTop = 0; mark('');
+  $('stage').replaceChildren(wrap); $('stage').scrollTop = prevTop; mark('');
+  if (keepScroll) requestAnimationFrame(() => { $('stage').scrollTop = prevTop; });
 }
-async function setup() {
+async function setup(keepScroll = false) {
+  const prevTop = keepScroll ? $('stage').scrollTop : 0;
   if (live) stop();
   if (P) setHome(home || snapshot()); else { seq++; document.body.classList.add('empty'); }
   $('nav').hidden = true;
@@ -996,7 +1040,7 @@ async function setup() {
     el('p', 'check-desc', '체크했을 때만 드래그 설명 창에 "고쳐 쓰기" 버튼이 표시되고 질문에서 원고 교정 기능이 켜집니다.'),
     voiceLabel,
     el('p', 'check-desc', '체크하면 논문을 읽을 때 상단에 "대화 시작" 버튼이 표시됩니다. (Gemini API 키 필요)'));
-  d.append(viewCard, apiKeyCard(() => setup()));
+  d.append(viewCard, apiKeyCard(() => setup(true)));
   if (P) {
     const recCard = el('section', 'card'), n = notesOf(P.title).length, said = el('p', 'kind'), f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.hidden = true;
     f.onchange = async () => { try { const m = JSON.parse(await f.files[0].text()); if (m.app !== 'Article Tutor 기록') throw Error('기록 파일이 아닙니다'); restoreMemory(m, P.title); said.textContent = `불러왔습니다. 기록 ${notesOf(P.title).length}개.`; asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); } catch (e) { said.textContent = '불러오지 못했습니다: ' + e.message; } };
@@ -1007,14 +1051,15 @@ async function setup() {
   }
   if (SOLO) {
     const papers = await store('getAllKeys');
-    const list = paperListCard(papers, left => left.length ? setup() : welcome());
+    const list = paperListCard(papers, left => left.length ? setup(true) : welcome());
     if (list) d.append(list);
   } else if (P) {
     const expCard = el('section', 'card');
     expCard.append(el('h2', 0, '다른 기기로 보내기'), el('p', 'kind', '지금 연 논문을 해석과 사진까지 파일 하나로 저장합니다. 아이폰, 갤럭시, 윈도우에서 열 수 있습니다.'), button('내보내기', exportPaper));
     d.append(expCard);
   }
-  view = ''; $('stage').replaceChildren(d); $('stage').scrollTop = 0; mark('');
+  view = ''; $('stage').replaceChildren(d); $('stage').scrollTop = prevTop; mark('');
+  if (keepScroll) requestAnimationFrame(() => { $('stage').scrollTop = prevTop; });
 }
 async function exportPaper() {
   const imgs = {}, files = P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img).concat([...P.intro, ...P.blocks.map(b => b.easy || {})].flatMap(o => (o.terms || []).flatMap(t => (t.imgs || []).map(x => x.file))));
