@@ -769,8 +769,8 @@ const AI_TABS = [
       { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료 · 초고속 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
       { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료 · 한국어 · 텍스트)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
       { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
-      { id: 'worker:@cf/google/gemma-3-12b-it', label: 'Cloudflare AI · Gemma 3 12B 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-3-12b-it' },
-      { id: 'worker:@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'Cloudflare AI · Mistral Small 3.1 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/mistralai/mistral-small-3.1-24b-instruct' },
+      { id: 'worker:@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'Cloudflare AI · Mistral Small 3.1 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/mistralai/mistral-small-3.1-24b-instruct' },
+      { id: 'worker:@cf/google/gemma-3-12b-it', label: 'Cloudflare AI · Gemma 3 12B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-3-12b-it' },
     ],
     freeNote: '무료 티어(OpenRouter :free · Groq · Gemini 무료 프록시)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI(Zero Data Retention)를 권장합니다.',
     paidNote: 'Cloudflare Workers AI(일 10,000 Neurons 무료, 외부 API 키 불필요)는 Zero Data Retention 정책으로 입력을 학습에 쓰지 않습니다.',
@@ -1746,7 +1746,7 @@ async function openTip(text, around, look, under = false) {
     if (canRewrite() && !look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
     const photoQ = (j.query ?? (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
     const presetImgs = !j.fix ? (j.imgs || (photoQ && exactSample?.imgs ? exactSample.imgs : null)) : null;
-    if (photoQ || presetImgs?.length) t.append(photoButton(photoQ, presetImgs, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom && t.getBoundingClientRect().top > log.getBoundingClientRect().top) log.scrollTop += Math.min(ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 12, t.getBoundingClientRect().top - log.getBoundingClientRect().top); }));
+    if (photoQ || presetImgs?.length) t.append(photoButton(photoQ, presetImgs, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom) log.scrollTop += ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 14; }));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs);
     else if (j.ref && hasKey()) {
@@ -2025,7 +2025,7 @@ async function open_(name) {
   if (live) stop(); hideTip(); document.body.classList.remove('empty'); $('nav').hidden = false; status('');
   base = '/p/' + encodeURIComponent(name) + '/'; P = SOLO ? await store('get', name) : await (await fetch(base + 'paper.json')).json();
   if (!P) return welcome();
-  if (P.sample && (P.v || 0) < 6) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 6) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
+  if (P.sample && (P.v || 0) < 7) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 7) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
   localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat' && !/[\u4E00-\u9FFF]/.test(n.a || '')).slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key && !/[\u4E00-\u9FFF]/.test(n.a || '')).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();

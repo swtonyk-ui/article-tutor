@@ -629,12 +629,12 @@ async function handleAi(request, env, origin) {
     }
   }
 
-  // 2) Cloudflare Workers AI (외부 키 0개 · 비추론 빠른 모델 Google Gemma 3 12B 기본: ~1.5초, 한자 혼입 없음)
+  // 2) Cloudflare Workers AI (외부 키 0개 · 비추론 빠른 모델 Mistral Small 3.1 기본: ~1초, 한자 혼입 없음)
   if (!env?.AI || typeof env.AI.run !== 'function') {
     return json({ error: '무료 AI가 아직 Worker에 연결되지 않았습니다. (GEMINI_API_KEY 또는 Workers AI 필요)' }, 503, origin);
   }
-  const primary = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/google/gemma-3-12b-it';
-  const tryModels = [primary, ...['@cf/google/gemma-3-12b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct'].filter(m => m !== primary)];
+  const primary = WORKER_AI_MODELS.has(reqModel) ? reqModel : '@cf/mistralai/mistral-small-3.1-24b-instruct';
+  const tryModels = [primary, ...['@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it'].filter(m => m !== primary)];
   const sys = schema
     ? `Respond in natural Korean (Hangul + English medical terms ONLY; NEVER output Chinese or Hanja characters). Return ONLY a single valid JSON object matching this exact JSON Schema (no markdown fences, no commentary): ${JSON.stringify(schema)}`
     : 'Respond concisely in natural Korean (Hangul + English medical terms ONLY; NEVER output Chinese or Hanja characters).';
