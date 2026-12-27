@@ -179,7 +179,8 @@ function photo(q, imgs, changed = () => {}) {
     if (all.length > 1) cap.append(button('다른 사진', () => { i = (i + 1) % all.length; draw(); }));
     f.replaceChildren(withAsk(b, im, x.title, '웹에서 찾은 참고 사진. 제목: ' + x.title), cap); changed();
   };
-  if (imgs?.length) { all = [...imgs]; draw(); } else { note('사진 찾는 중…'); (SOLO ? findImages(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.'); }, e => note('사진 검색 실패: ' + e.message)); }
+  const preset = (imgs || []).map(x => typeof x === 'string' ? P?.photoBank?.[x] : x).filter(Boolean);
+  if (preset.length) { all = [...preset]; draw(); } else { note('사진 찾는 중…'); (SOLO ? findImages(q) : post('/visual', { query: q })).then(r => { all = r.images; all.length ? draw() : note('사진을 찾지 못했습니다.'); }, e => note('사진 검색 실패: ' + e.message)); }
   return f;
 }
 function photoButton(q, imgs, changed = () => {}) { const d = el('div'); let f; d.append(button('사진', () => { if (f) { f.hidden = !f.hidden; changed(); } else d.append(f = photo(q, imgs, changed)); })); return d; }
@@ -1125,20 +1126,37 @@ async function readDocx(file, say) {
   flush(); c.width = 0; if (!lines.length) throw Error('글자를 읽을 수 없습니다');
   return Object.assign(finish(file.name.replace(/\.docx$/i, ''), lines.length, alias, lines, imgs, texts), { box });
 }
-// 아이폰(단독 모드): 영어 Wikipedia 의학 문서 대표 이미지 + 필터링된 Wikimedia Commons에서 찾는다.
-const JUNK_IMG = /uniprot|protein[\s_-]domain|pdb[\s_-]|chembl|chemical[\s_-]structure|skeletal[\s_-]formula|ball-and-stick|flag[\s_-]of|coat[\s_-]of[\s_-]arms|\blogo\b|\bicon\b|locator[\s_-]map|wikisource|veterinary|gene[\s_-]map/i;
+// 아이폰(단독 모드): 영어 Wikipedia 의학 문서 대표 이미지 + 필터링된 Wikimedia Commons에서 의학·해부학·영상 이미지만 엄선해 찾는다.
+const JUNK_IMG = /uniprot|protein[\s_-]domain|pdb[\s_-]|chembl|chemical[\s_-]structure|skeletal[\s_-]formula|ball-and-stick|flag[\s_-]of|coat[\s_-]of[\s_-]arms|\blogo\b|\bicon\b|locator[\s_-]map|wikisource|veterinary|gene[\s_-]map|political\s+party|communist|socialist|election|parliament|football|soccer|basketball|baseball|album|singer|musician|actor|actress|film|movie|novel|municipality|commune|village|railway|station|airline|company|corporation|cathedral|church|warship|battleship|flag|emblem|seal[\s_-]of/i;
+const MED_OK = /pancrea|anatom|medical|medicine|disease|disorder|syndrome|cancer|carcinoma|adenocarcinoma|tumor|tumour|neoplasm|lesion|duct|artery|vein|vascular|vessel|organ|digestive|gastro|hepat|liver|bile|biliary|gallbladder|spleen|splenic|stomach|duoden|bowel|intestin|colon|kidney|renal|lung|pulmon|heart|cardiac|brain|cerebr|neuro|spine|spinal|bone|joint|muscle|nerve|lymph|cyst|pseudocyst|necrosis|fluid|edema|stenosis|stricture|dilatation|atrophy|thromb|hernia|fracture|hemorrhage|infarct|abscess|inflamm|radiolog|radiograph|ultrasound|ultrasonograph|sonograph|tomograph|\bct\b|\bmri\b|x-?ray|imaging|scan|histolog|patholog|surg|clinical|whipple|endoscop|peritone|mesenter|celiac|aorta|vena\s+cava|portal|biliary|itis\b|oma\b|osis\b|ectomy\b|otomy\b|plasty\b|scopy\b|gram\b|graph\b/i;
+const MED_ACRONYMS = {
+  pdac: 'pancreatic ductal adenocarcinoma', mpd: 'main pancreatic duct', cbd: 'common bile duct',
+  sma: 'superior mesenteric artery', smv: 'superior mesenteric vein', mpv: 'portal vein',
+  cha: 'common hepatic artery', ivc: 'inferior vena cava', eus: 'endoscopic ultrasound',
+  apfc: 'acute pancreatitis fluid collection', wopn: 'necrotizing pancreatitis',
+  hcc: 'hepatocellular carcinoma', ipmn: 'intraductal papillary mucinous neoplasm',
+  mcn: 'mucinous cystic neoplasm', mpr: 'computed tomography',
+};
+function expandMedQuery(q) {
+  return q.replace(/\b([A-Za-z]{2,5})\b/g, m => MED_ACRONYMS[m.toLowerCase()] || m);
+}
 async function commons(query) {
+  const expanded = expandMedQuery(query);
   const wiki = async q => {
-    const u = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q, gsrlimit: 6, prop: 'pageimages', piprop: 'thumbnail|original', pithumbsize: 640 });
+    const u = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q, gsrlimit: 8, prop: 'pageimages|description', piprop: 'thumbnail|original', pithumbsize: 640 });
     return Object.values((await (await fetch(u)).json()).query?.pages || {})
-      .filter(p => p.thumbnail?.source && !JUNK_IMG.test(p.title + ' ' + p.thumbnail.source))
+      .filter(p => {
+        if (!p.thumbnail?.source) return false;
+        const meta = `${p.title} ${p.description || ''} ${p.thumbnail.source}`;
+        return !JUNK_IMG.test(meta) && MED_OK.test(meta);
+      })
       .sort((a, b) => a.index - b.index)
       .map(p => ({ title: p.title, page: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), full: p.original?.source || p.thumbnail.source, thumb: p.thumbnail.source, host: 'en.wikipedia.org' }));
   };
   const wm = async q => {
     const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: 6, gsrlimit: 15, gsrsearch: q + ' filetype:bitmap|drawing', prop: 'imageinfo', iiprop: 'url', iiurlwidth: 640 });
     return Object.values((await (await fetch(u)).json()).query?.pages || {})
-      .filter(p => p.imageinfo?.[0]?.thumburl && !JUNK_IMG.test(p.title))
+      .filter(p => p.imageinfo?.[0]?.thumburl && !JUNK_IMG.test(p.title) && MED_OK.test(p.title))
       .sort((a, b) => a.index - b.index)
       .map(p => ({ title: p.title.replace(/^File:|\.\w+$/g, ''), page: p.imageinfo[0].descriptionurl, full: p.imageinfo[0].thumburl, thumb: p.imageinfo[0].thumburl, host: 'commons.wikimedia.org' }));
   };
@@ -1153,14 +1171,14 @@ async function commons(query) {
     }
     return out;
   };
-  let found = await run(query);
+  let found = await run(expanded);
   if (!found.length) {
-    const core = query.replace(/\b(acute|chronic|severe|mild|ct|mri|ultrasound|radiograph|x-?ray|imaging|illustration|diagram|anatomy|scan|axial|coronal|sagittal)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-    if (core && core.toLowerCase() !== query.toLowerCase()) found = await run(core);
+    const core = expanded.replace(/\b(isoattenuating|hypoattenuating|hyperattenuating|acute|chronic|severe|mild|ct|mri|ultrasound|radiograph|x-?ray|imaging|illustration|diagram|anatomy|scan|axial|coronal|sagittal)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (core && core.length >= 5 && core.toLowerCase() !== expanded.toLowerCase()) found = await run(core);
     if (!found.length) {
-      const words = (core || query).split(/\s+/).filter(Boolean);
-      if (words.length > 2) found = await run(words.slice(0, 2).join(' '));
-      else if (words.length > 1) found = await run(words.at(-1));
+      const words = (core || expanded).split(/\s+/).filter(w => w.length >= 4);
+      if (words.length >= 2) found = await run(words.slice(0, 2).join(' '));
+      else if (words.length === 1 && words[0].length >= 6) found = await run(words[0]);
     }
   }
   return { images: found };
@@ -1506,20 +1524,23 @@ const fallbackPhotoQuery = (text, answer = '') => {
   const fromAns = (answer.match(/[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z][A-Za-z0-9-]*){0,2}/g) || []).map(s => s.trim()).filter(s => s.length >= 3 && !/^(CT|MRI|US|the|and|for|with)$/i.test(s));
   return fromAns[0] || '';
 };
-function sampleGlossary(text, around = '') {
+function sampleGlossary(text, around = '', under = false) {
   if (!P?.sample) return null;
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣\s-]/g, ' ').replace(/\s+/g, ' ').trim();
-  const q = norm(text);
-  // 1) 42개 핵심 용어 사전 (긴 키워드 우선 매칭)
+  const stripKo = s => s.replace(/(에서|으로|이나|이며|이고|입니다|이다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/g, '').trim();
+  const qRaw = norm(text), q = stripKo(qRaw) || qRaw;
+  const fmt = v => ({ text: (under && v.deeper) ? v.deeper : v.text, query: v.query || '', imgs: v.imgs || null });
+  // 1) 93개 1·2차 의학 용어 사전 (긴 키워드 우선 매칭, 한국어 조사 제거)
   if (q && P.glossary) {
-    if (P.glossary[q]) return P.glossary[q];
+    if (P.glossary[qRaw]) return fmt(P.glossary[qRaw]);
+    if (P.glossary[q]) return fmt(P.glossary[q]);
     const entries = Object.entries(P.glossary).sort((a, b) => b[0].length - a[0].length);
     for (const [k, v] of entries) {
-      if (q.includes(k) || (q.length >= 3 && k.includes(q))) return v;
+      if (qRaw.includes(k) || q.includes(k) || (q.length >= 2 && k.includes(q))) return fmt(v);
     }
   }
   // 2) 본문·그림·표 전체 문장별 해설 매칭 (어느 문장을 드래그해도 즉시 대응)
-  if (P.sentenceNotes) {
+  if (!under && P.sentenceNotes) {
     const allS = [
       ...(P.blocks || []).flatMap(b => b.s || []),
       ...Object.values(P.figs || {}).flatMap(f => f.s || []),
@@ -1531,7 +1552,7 @@ function sampleGlossary(text, around = '') {
       if (!note) continue;
       const en = norm(s.en), ko = norm(s.ko);
       if ((q.length >= 4 && (en.includes(q) || ko.includes(q))) || (ar.length >= 12 && (en.includes(ar.slice(0, 40)) || ar.includes(en.slice(0, 40))))) {
-        return note;
+        return fmt(note);
       }
     }
   }
@@ -1539,17 +1560,18 @@ function sampleGlossary(text, around = '') {
   const ar = norm(around);
   if (ar && P.glossary) {
     for (const [k, v] of Object.entries(P.glossary).sort((a, b) => b[0].length - a[0].length)) {
-      if (ar.includes(k)) return v;
+      if (ar.includes(k)) return fmt(v);
     }
   }
-  return P.sentenceNotes?.t1s1 || { text: '이 샘플은 췌장암(PDAC) CT·MRI 진단(isoattenuating PDAC, uncinate process PDAC)과 NCCN/IAP 혈관 침범 병기 기준을 정리한 CC BY 4.0 리뷰 논문입니다.', query: 'pancreatic ductal adenocarcinoma CT' };
+  return fmt(P.sentenceNotes?.t1s1 || { text: '이 샘플은 췌장암(PDAC) CT·MRI 진단(isoattenuating PDAC, uncinate process PDAC)과 NCCN/IAP 혈관 침범 병기 기준을 정리한 CC BY 4.0 리뷰 논문입니다.', query: 'pancreatic ductal adenocarcinoma CT', imgs: ['pmc1', 'pmc2', 'pancreas'] });
 }
 function sampleFigureNote(name) {
   const id = name.toLowerCase().replace(/\s+/g, '');
   const f = P?.figs?.[id];
   if (!f) return null;
   const ko = [...(f.s || []).map(s => s.ko).filter(Boolean), ...(f.easy?.p || [])].join(' ');
-  return ko ? { text: ko, query: 'pancreatic ductal adenocarcinoma CT' } : null;
+  const imgKey = id === 'fig1' ? ['pmc1', 'pancreas'] : id === 'fig2' ? ['pmc2', 'us_mpd'] : ['pmc3', 'sma'];
+  return ko ? { text: ko, query: 'pancreatic ductal adenocarcinoma CT', imgs: imgKey } : null;
 }
 async function openTip(text, around, look, under = false) {
   if (under && tip && tip.querySelector('b')?.textContent === text) return;
@@ -1560,11 +1582,11 @@ async function openTip(text, around, look, under = false) {
   try {
     const key = (reviewing() ? 'r' : '') + under + text;
     let j = !look && asked.get(key);
-    // 샘플 논문이고 개인 API 키가 없으면(무료 체험) 내장 0토큰 해설을 우선 사용한다.
-    const preferOfflineSample = Boolean(P?.sample) && SOLO && !savedKeys().length && !under;
+    const sampleHit = P?.sample ? (look ? sampleFigureNote(text) : sampleGlossary(text, around, under)) : null;
+    // 샘플 논문이고 개인 API 키가 없으면(무료 체험) 1·2차 드래그 모두 내장 0토큰 해설을 우선 사용한다.
+    const preferOfflineSample = Boolean(P?.sample) && SOLO && !savedKeys().length;
     if (!j && (!hasKey() || preferOfflineSample)) {
-      const hit = look ? sampleFigureNote(text) : sampleGlossary(text, around);
-      if (hit) j = { text: hit.text, query: hit.query || '', ref: '', saved: 1 };
+      if (sampleHit) j = { text: sampleHit.text, query: sampleHit.query || '', imgs: sampleHit.imgs || null, ref: '', saved: 1 };
       else if (!hasKey()) {
         out.textContent = '실시간 AI 설명을 보려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
         t.append(button('AI 연결하기', () => { hideTip(); setup(); }));
@@ -1578,7 +1600,8 @@ async function openTip(text, around, look, under = false) {
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
     if (canRewrite() && !look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
     const photoQ = (j.query || (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
-    if (photoQ) t.append(photoButton(photoQ, null, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom && t.getBoundingClientRect().top > log.getBoundingClientRect().top) log.scrollTop += Math.min(ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 12, t.getBoundingClientRect().top - log.getBoundingClientRect().top); }));
+    const presetImgs = !j.fix ? (j.imgs || sampleHit?.imgs || null) : null;
+    if (photoQ || presetImgs?.length) t.append(photoButton(photoQ, presetImgs, () => { const ph = t.querySelector('.photo'), log = $('log'); if (ph && ph.getBoundingClientRect().bottom > log.getBoundingClientRect().bottom && t.getBoundingClientRect().top > log.getBoundingClientRect().top) log.scrollTop += Math.min(ph.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + 12, t.getBoundingClientRect().top - log.getBoundingClientRect().top); }));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs);
     else if (j.ref && hasKey()) {
@@ -1768,7 +1791,7 @@ async function chat(t) {
     const hit = sampleGlossary(t);
     if (hit) {
       out.textContent = hit.text;
-      if (hit.query) logPhoto(hit.query, under, up);
+      if (hit.query || hit.imgs?.length) under.append(photo(hit.query, hit.imgs, up));
     } else {
       out.textContent = '자유 질문에 답하려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
       under.append(button('AI 연결하기', () => setup()));
@@ -1863,7 +1886,7 @@ async function open_(name) {
   if (live) stop(); hideTip(); document.body.classList.remove('empty'); $('nav').hidden = false; status('');
   base = '/p/' + encodeURIComponent(name) + '/'; P = SOLO ? await store('get', name) : await (await fetch(base + 'paper.json')).json();
   if (!P) return welcome();
-  if (P.sample && (P.v || 0) < 2) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 2) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
+  if (P.sample && (P.v || 0) < 3) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 3) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
   localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat').slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();
