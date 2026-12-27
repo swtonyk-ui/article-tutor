@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://cdn.ncbi.nlm.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org https://*.workers.dev https://tse1.mm.bing.net https://tse2.mm.bing.net https://tse3.mm.bing.net https://tse4.mm.bing.net">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://openrouter.ai https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://cdn.ncbi.nlm.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://en.wikipedia.org https://*.workers.dev https://tse1.mm.bing.net https://tse2.mm.bing.net https://tse3.mm.bing.net https://tse4.mm.bing.net">
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template:auto auto 1fr/1fr 360px;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;background:#fff;word-break:keep-all}
 body.empty{grid-template:auto 1fr/1fr}body.empty aside,body.empty #talk,body.empty #nav{display:none}
@@ -496,7 +496,7 @@ function activeProvider() {
   const pref = localStorage.aiProvider || '';
   const connected = p => p === 'worker' ? Boolean(imageProxy()) : Boolean(localStorage[p + 'Key']);
   if (pref && connected(pref)) return pref;
-  for (const p of ['gemini', 'claude', 'openai', 'groq', 'worker']) if (connected(p)) return p;
+  for (const p of ['gemini', 'claude', 'openai', 'openrouter', 'groq', 'worker']) if (connected(p)) return p;
   return 'gemini';
 }
 function selectedModel(prov, fallback) {
@@ -520,6 +520,25 @@ async function groqCall(modelId, prompt, schema, images = [], asIs = false) {
   if (!text) throw Error('Groq가 답하지 않았습니다.');
   return parseJsonText(text, asIs);
 }
+async function openrouterCall(modelId, prompt, schema, images = [], asIs = false) {
+  const key = localStorage.openrouterKey;
+  if (!key) throw Object.assign(Error(), { skip: true });
+  const m = modelId || 'openrouter/free';
+  const sys = `Return ONLY a single valid JSON object matching this JSON Schema (no markdown fences, no commentary): ${JSON.stringify(jsonSchema(schema))}`;
+  const content = images.length
+    ? [...images.map(url => ({ type: 'image_url', image_url: { url } })), { type: 'text', text: prompt.slice(0, 28000) }]
+    : prompt.slice(0, 28000);
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://article.euihak.com', 'X-Title': 'Article Tutor' },
+    body: JSON.stringify({ model: m, temperature: 0.2, max_tokens: 1400, messages: [{ role: 'system', content: sys }, { role: 'user', content }] }),
+  });
+  if (!r.ok) throw Object.assign(Error({ 429: 'OpenRouter 무료 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 401: 'OpenRouter가 거절했습니다. API 키를 확인해 주세요.', 402: 'OpenRouter 크레딧이 부족합니다. 무료(:free) 모델을 선택해 주세요.', 403: 'OpenRouter가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `OpenRouter 오류(${r.status})`), { limit: r.status === 429 });
+  const j = await r.json();
+  const text = j.choices?.[0]?.message?.content || '';
+  if (!text) throw Error('OpenRouter가 답하지 않았습니다.');
+  return parseJsonText(text, asIs);
+}
 async function workerAiCall(modelId, prompt, schema, images = [], asIs = false) {
   const proxy = imageProxy();
   if (!proxy) throw Object.assign(Error(), { skip: true });
@@ -533,7 +552,7 @@ async function workerAiCall(modelId, prompt, schema, images = [], asIs = false) 
   if (!j.text) throw Error('무료 AI가 답하지 않았습니다.');
   return parseJsonText(j.text, asIs);
 }
-// 사용자가 고른 AI(Gemini · Claude · Codex/OpenAI · Groq · Worker 무료 Gemini/CF AI)로 요청하고, 한도 초과 시 연결된 예비 AI로 이어간다.
+// 사용자가 고른 AI(Gemini · Claude · Codex/OpenAI · OpenRouter · Groq · Worker 무료 Gemini/CF AI)로 요청하고, 한도 초과 시 연결된 예비 AI로 이어간다.
 async function gemini(model, ...rest) {
   if (!SOLO) {
     let err;
@@ -545,7 +564,7 @@ async function gemini(model, ...rest) {
     throw err;
   }
   const primary = activeProvider();
-  const order = [primary, ...['gemini', 'claude', 'openai', 'groq', 'worker'].filter(p => p !== primary)];
+  const order = [primary, ...['gemini', 'claude', 'openai', 'openrouter', 'groq', 'worker'].filter(p => p !== primary)];
   let err;
   for (const who of order) {
     if (who === 'gemini') {
@@ -563,6 +582,9 @@ async function gemini(model, ...rest) {
     } else if (who === 'claude' || who === 'openai') {
       if (!localStorage[who + 'Key']) continue;
       try { return await other(who, model, ...rest); } catch (e) { if (!e.skip) { err = e; if (!e.limit && who === primary) throw e; } }
+    } else if (who === 'openrouter') {
+      if (!localStorage.openrouterKey) continue;
+      try { return await openrouterCall(selectedModel('openrouter', 'openrouter/free'), ...rest); } catch (e) { if (!e.skip) { err = e; if (!e.limit && who === primary) throw e; } }
     } else if (who === 'groq') {
       if (!localStorage.groqKey) continue;
       try { return await groqCall(selectedModel('groq', 'openai/gpt-oss-120b'), ...rest); } catch (e) { if (!e.skip) { err = e; if (!e.limit && who === primary) throw e; } }
@@ -704,6 +726,7 @@ const KEYS = {
   gemini: ['Gemini', 'Google', 'https://aistudio.google.com/apikey', 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', v => ({ 'x-goog-api-key': v })],
   claude: ['Claude', 'Anthropic', 'https://platform.claude.com/settings/keys', 'https://api.anthropic.com/v1/models?limit=1', v => ({ 'x-api-key': v, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' })],
   openai: ['Codex (OpenAI)', 'OpenAI', 'https://platform.openai.com/api-keys', 'https://api.openai.com/v1/models', v => ({ Authorization: 'Bearer ' + v })],
+  openrouter: ['OpenRouter', 'OpenRouter', 'https://openrouter.ai/keys', 'https://openrouter.ai/api/v1/auth/key', v => ({ Authorization: 'Bearer ' + v })],
   groq: ['Groq', 'Groq', 'https://console.groq.com/keys', 'https://api.groq.com/openai/v1/models', v => ({ Authorization: 'Bearer ' + v })],
 };
 const AI_TABS = [
@@ -736,23 +759,27 @@ const AI_TABS = [
     paidNote: '유료 API 전용입니다. OpenAI API 정책상 입력 내용은 모델 학습에 사용하지 않습니다.',
   },
   {
-    id: 'extra', label: '무료 확장', tag: 'Groq·CF', kind: 'extra',
+    id: 'extra', label: '무료 확장', tag: 'OR·Groq·CF', kind: 'extra',
     models: [
-      { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
-      { id: 'worker:@cf/qwen/qwen3.8-27b', label: 'Cloudflare AI · Qwen 3.8 27B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/qwen/qwen3.8-27b' },
-      { id: 'worker:@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Cloudflare AI · Llama 3.3 70B (무료 · 키 0개)', free: false, prov: 'worker', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
+      { id: 'openrouter:openrouter/free', label: 'OpenRouter · 무료 자동 라우터 (무료 · 비전 · 카드 불필요)', free: true, prov: 'openrouter', model: 'openrouter/free' },
+      { id: 'openrouter:google/gemma-4-31b-it:free', label: 'OpenRouter · Gemma 4 31B (무료 · 비전 · 고성능)', free: true, prov: 'openrouter', model: 'google/gemma-4-31b-it:free' },
+      { id: 'openrouter:google/gemma-4-26b-a4b-it:free', label: 'OpenRouter · Gemma 4 26B 빠름 (무료 · 비전)', free: true, prov: 'openrouter', model: 'google/gemma-4-26b-a4b-it:free' },
+      { id: 'openrouter:nvidia/nemotron-3.5-super-vl:free', label: 'OpenRouter · Nemotron 3.5 VL (무료 · 비전 · 1M)', free: true, prov: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl:free' },
       { id: 'groq:openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B (무료 · 고성능 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-120b' },
       { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료 · 초고속 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
       { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료 · 한국어 · 텍스트)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
+      { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
+      { id: 'worker:@cf/qwen/qwen3.8-27b', label: 'Cloudflare AI · Qwen 3.8 27B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/qwen/qwen3.8-27b' },
+      { id: 'worker:@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Cloudflare AI · Llama 3.3 70B (무료 · 키 0개)', free: false, prov: 'worker', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' },
     ],
-    freeNote: '무료 티어(Gemini 무료 프록시·Groq 무료)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. Cloudflare AI는 Zero Data Retention(학습 미사용)입니다.',
+    freeNote: '무료 티어(OpenRouter :free · Groq · Gemini 무료 프록시)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI(Zero Data Retention)를 권장합니다.',
     paidNote: 'Cloudflare Workers AI(일 10,000 Neurons 무료, 외부 API 키 불필요)는 Zero Data Retention 정책으로 입력을 학습에 쓰지 않습니다.',
   },
 ];
 const savedKeys = () => Object.keys(KEYS).filter(k => localStorage[k + 'Key']);
 const hasPersonalKey = () => !SOLO || savedKeys().length > 0;
 const hasKey = () => !SOLO || savedKeys().length > 0 || Boolean(imageProxy());
-const providerConnected = id => id === 'extra' ? Boolean(localStorage.groqKey || imageProxy()) : id === 'worker' ? Boolean(imageProxy()) : Boolean(localStorage[id + 'Key']);
+const providerConnected = id => id === 'extra' ? Boolean(localStorage.openrouterKey || localStorage.groqKey || imageProxy()) : id === 'worker' ? Boolean(imageProxy()) : Boolean(localStorage[id + 'Key']);
 async function saveKey(v, kind = 'gemini') {
   if (!SOLO) return post('/key', { key: v, kind });
   const [, who, , check, headers] = KEYS[kind], r = await fetch(check, { headers: headers(v) });
@@ -765,12 +792,12 @@ function requireApiForUpload(files, onProceed) {
   if (hasPersonalKey() || onlyJson) { onProceed(); return; }
   const dlg = $('keyGate');
   let kind = 'gemini';
-  const kinds = [['gemini', 'Gemini', '무료/유료'], ['claude', 'Claude', '유료'], ['openai', 'Codex', '유료'], ['groq', 'Groq', '무료']];
+  const kinds = [['gemini', 'Gemini', '무료/유료'], ['claude', 'Claude', '유료'], ['openai', 'Codex', '유료'], ['openrouter', 'OpenRouter', '무료'], ['groq', 'Groq', '무료']];
   const render = () => {
     dlg.replaceChildren();
     const x = button('✕', () => dlg.close()); x.className = 'kg-x'; x.type = 'button'; x.setAttribute('aria-label', '닫기');
     const title = el('h3', 0, '내 논문 분석은 AI API 키 연결이 필요합니다');
-    const desc = el('p', 'kg-desc', '샘플 논문과 의학 사진 검색은 무료로 바로 볼 수 있습니다. 본인 PDF·Word 논문을 번역·해설하려면 무료 Gemini(카드 불필요) 등 AI API 키를 먼저 연결해 주세요. 키는 이 기기 브라우저에만 저장됩니다.');
+    const desc = el('p', 'kg-desc', '샘플 논문과 의학 사진 검색은 무료로 바로 볼 수 있습니다. 본인 PDF·Word 논문을 번역·해설하려면 무료 Gemini·OpenRouter(카드 불필요) 등 AI API 키를 먼저 연결해 주세요. 키는 이 기기 브라우저에만 저장됩니다.');
     const pills = el('div', 'ai-tabs');
     for (const [id, label, tag] of kinds) {
       const b = el('button', 'ai-tab' + (id === kind ? ' on' : ''));
@@ -784,10 +811,10 @@ function requireApiForUpload(files, onProceed) {
     msg.setAttribute('role', 'status');
     form.append(inp, go);
     const links = el('div', 'row');
-    links.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
-    const privacy = el('p', 'tier-note ' + (kind === 'gemini' || kind === 'groq' ? 'free' : 'paid'),
+    links.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter, 카드 불필요) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
+    const privacy = el('p', 'tier-note ' + (kind === 'gemini' || kind === 'groq' || kind === 'openrouter' ? 'free' : 'paid'),
       kind === 'gemini' ? '무료 키는 Google 정책상 입력이 학습에 기록될 수 있습니다. 미발표 원고는 유료 키를 권장합니다.'
-        : kind === 'groq' ? 'Groq 무료 키는 제공사 정책상 입력이 데이터에 기록될 수 있습니다.'
+        : (kind === 'groq' || kind === 'openrouter') ? `${label} 무료 키는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다.`
         : '유료 API 전용이며 제공사 정책상 입력을 모델 학습에 사용하지 않습니다.');
     form.onsubmit = async e => {
       e.preventDefault();
@@ -867,7 +894,7 @@ function keyForm(kind, onChanged) {
   row.onsubmit = async e => { e.preventDefault(); const v = k.value.trim(); if (!v) return; note.textContent = '키를 확인하는 중…'; try { await saveKey(v, kind); k.value = ''; note.textContent = '저장했습니다.'; onChanged?.(); } catch (x) { note.textContent = '저장하지 못했습니다: ' + x.message; } };
   row.append(k, save);
   const actions = el('div', 'row');
-  actions.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
+  actions.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter, 카드 불필요) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
   if (SOLO && localStorage[kind + 'Key']) actions.append(button('키 지우기', () => { localStorage.removeItem(kind + 'Key'); if (localStorage.aiProvider === kind) localStorage.removeItem('aiProvider'); onChanged?.(); }));
   box.append(h, row, actions);
   if (kind === 'gemini' && SOLO && !localStorage.geminiKey) box.append(el('p', 'kind', 'Google 로그인 → Create API key → 위에 붙여넣기 (무료 티어·유료 키 모두 지원)'));
@@ -910,7 +937,7 @@ function apiKeyCard(onChanged) {
   head.append(badge); card.append(head);
 
   const act0 = activeProvider();
-  const defaultTab = (act0 === 'groq' || act0 === 'worker') ? (hasPersonalKey() ? 'extra' : 'gemini') : (AI_TABS.some(t => t.id === act0) ? act0 : 'gemini');
+  const defaultTab = (act0 === 'openrouter' || act0 === 'groq' || act0 === 'worker') ? (hasPersonalKey() ? 'extra' : 'gemini') : (AI_TABS.some(t => t.id === act0) ? act0 : 'gemini');
   let tabId = AI_TABS.some(t => t.id === lastAiTab) ? lastAiTab : defaultTab;
   lastAiTab = tabId;
 
@@ -939,7 +966,7 @@ function apiKeyCard(onChanged) {
   let mountedFormKey = '';
   const getCurrentChoice = tab => {
     let cur = tab.id === 'extra'
-      ? (localStorage['aiModel:extra'] || (localStorage.aiProvider === 'groq' ? 'groq:' + (localStorage['aiModel:groq'] || 'openai/gpt-oss-120b') : 'worker:' + (localStorage['aiModel:worker'] || FAST)))
+      ? (localStorage['aiModel:extra'] || (localStorage.aiProvider === 'openrouter' ? 'openrouter:' + (localStorage['aiModel:openrouter'] || 'openrouter/free') : localStorage.aiProvider === 'groq' ? 'groq:' + (localStorage['aiModel:groq'] || 'openai/gpt-oss-120b') : 'worker:' + (localStorage['aiModel:worker'] || FAST)))
       : (localStorage['aiModel:' + tab.id] || tab.models[0].id);
     if (!tab.models.some(m => m.id === cur)) cur = tab.models[0].id;
     return tab.models.find(m => m.id === cur) || tab.models[0];
@@ -952,7 +979,7 @@ function apiKeyCard(onChanged) {
     tierNote.className = 'tier-note ' + (isFree ? 'free' : 'paid');
     tierNote.hidden = !noteText;
 
-    const formKey = tab.id === 'extra' ? (choice.prov === 'groq' ? 'groq' : 'worker') : tab.kind;
+    const formKey = tab.id === 'extra' ? choice.prov : tab.kind;
     if (forceForm || mountedFormKey !== formKey) {
       const st = $('stage'), prevTop = st.scrollTop, prevH = body.offsetHeight;
       if (prevH) body.style.minHeight = prevH + 'px';
@@ -1674,8 +1701,20 @@ function sampleGlossary(text, around = '', under = false) {
   const stripKo = s => s.replace(/(에서|으로|이나|이며|이고|입니다|이다|은|는|이|가|을|를|의|에|로|와|과|도|만)$/g, '').trim();
   const qRaw = norm(text), q = stripKo(qRaw) || qRaw;
   const fmt = (v, exact = false) => ({ text: (under && v.deeper) ? v.deeper : v.text, query: v.query || '', imgs: v.imgs || null, exact });
-  // 1) 93개 1·2차 의학 용어 사전 (긴 키워드 우선 매칭, 한국어 조사 제거)
+  // 1) 93개 1·2차 의학 용어 사전 (긴 키워드 우선 매칭, 영문 전체명 별칭 및 한국어 조사 제거)
   if (q && P.glossary) {
+    const ALIAS = [
+      [/pancreatic\s+ductal|adenocarcinoma|pancreatic\s+cancer|췌장암|췌관선암/, 'pdac'],
+      [/main\s+pancreatic\s+duct|pancreatic\s+duct(?!al)/, 'mpd'],
+      [/common\s+bile\s+duct|bile\s+duct|biliary/, 'cbd'],
+      [/superior\s+mesenteric\s+artery/, 'sma'],
+      [/superior\s+mesenteric\s+vein/, 'smv'],
+      [/main\s+portal\s+vein|portal\s+vein/, 'mpv'],
+      [/common\s+hepatic\s+artery/, 'cha'],
+      [/inferior\s+vena\s+cava/, 'ivc'],
+      [/endoscopic\s+ultrasound/, 'eus'],
+    ];
+    for (const [re, target] of ALIAS) if (re.test(qRaw) && P.glossary[target]) return fmt(P.glossary[target], true);
     if (P.glossary[qRaw]) return fmt(P.glossary[qRaw], true);
     if (P.glossary[q]) return fmt(P.glossary[q], true);
     const entries = Object.entries(P.glossary).sort((a, b) => b[0].length - a[0].length);
@@ -1727,9 +1766,9 @@ async function openTip(text, around, look, under = false) {
     const key = (reviewing() ? 'r' : '') + under + text;
     let j = !look && asked.get(key);
     const sampleHit = P?.sample ? (look ? sampleFigureNote(text) : sampleGlossary(text, around, under)) : null;
-    // 샘플 논문이고 개인 API 키가 없으면(무료 체험) 1·2차 드래그 모두 내장 0토큰 해설을 우선 사용한다.
+    // 샘플 논문이고 개인 API 키가 없으면: 사전에 정확히 일치하는 핵심 의학 용어는 0토큰 즉시 응답, 그 외 일반 단어는 무료 Worker AI로 정확히 설명한다.
     const preferOfflineSample = Boolean(P?.sample) && SOLO && !savedKeys().length;
-    if (!j && (!hasKey() || preferOfflineSample)) {
+    if (!j && (!hasKey() || (preferOfflineSample && sampleHit?.exact))) {
       if (sampleHit) j = { text: sampleHit.text, query: sampleHit.query || '', imgs: sampleHit.imgs || null, ref: '', saved: 1 };
       else if (!hasKey()) {
         out.textContent = '실시간 AI 설명을 보려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
@@ -1738,7 +1777,14 @@ async function openTip(text, around, look, under = false) {
         return;
       }
     }
-    if (!j) j = await (look ? explainImage(look, around.slice(0, 1200)) : explainText(text.slice(0, 800), around.slice(-1000), under && document.querySelectorAll('.tip').length - 1));
+    if (!j) {
+      try {
+        j = await (look ? explainImage(look, around.slice(0, 1200)) : explainText(text.slice(0, 800), around.slice(-1000), under && document.querySelectorAll('.tip').length - 1));
+      } catch (e) {
+        if (sampleHit) j = { text: sampleHit.text, query: sampleHit.query || '', imgs: sampleHit.imgs || null, ref: '', saved: 1 };
+        else throw e;
+      }
+    }
     if (!look) asked.set(key, j); if (!t.isConnected) return;
     out.textContent = j.text; if (j.fix) t.append(fixBox(j)); toTop(t);
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
