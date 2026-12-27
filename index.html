@@ -35,6 +35,7 @@ h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;f
 img::selection{background:transparent}#stage img{user-select:none;-webkit-user-select:none}#now{display:none}.pic{position:relative;width:fit-content;max-width:100%;margin:0 auto}.photo .pic{margin:0}.ask{position:absolute;top:6px;right:6px;font-size:13px;padding:2px 10px;min-height:0;margin:0!important;background:#fffd}.sheet .ask{top:auto;right:auto;transform:translateY(-110%)}
 #grip{display:none}.inpic{max-width:640px;margin:18px auto 6px}.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}.thumbs figure{margin:0}.thumbs .crop{height:150px;width:auto;max-width:100%;border:1px solid #ddd}.thumbs .ask{display:none}.thumbs figcaption{font-size:13px;color:#555}.flow .capt,.inpic .capt{font-size:.8em;line-height:1.6;color:#333;background:#f4f4f1;border-left:3px solid #8a8a84;padding:8px 14px;margin:0}.flow .capt .en{font-size:1em}.flow .capt .ko{color:#666;font-size:.92em}.flow .capt:has(+ :not(.capt)),.flow .capt:last-child{margin-bottom:22px}.inpic{margin-bottom:0!important}.flow .en,.flow .ko{display:block}.flow .ko{color:#555;font-size:.88em;margin:2px 0 10px}.flow .ko:empty{display:none}.flow{font-size:18px;line-height:1.75}.flow p{margin:0 0 14px}.flow .hd{font-weight:700;font-size:19px;margin:28px 0 10px;padding-top:12px;border-top:1px solid #ecece8}.flow .hd:first-child{margin-top:4px;padding-top:0;border-top:0}.pagebar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 28px}
 .raw-pdf{max-width:820px;margin:14px auto 22px;border:1px solid #e4e4e0;border-radius:10px;padding:8px 14px;background:#f9f9f7}.raw-pdf summary{font-size:14px;color:#555;font-weight:500}.raw-pdf[open]{max-width:1000px;background:#fff;padding-bottom:14px}.raw-pdf .sheet{margin-top:10px}
+.flow .meta{font-size:12.5px;line-height:1.5;color:#777;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0 0 6px;padding:6px 10px;background:#f7f7f5;border-left:2px solid #dcdcd7;border-radius:0 6px 6px 0}.flow .meta+.meta{margin-top:-2px}
 .welcome,.settings{max-width:660px;margin:20px auto 48px}
 .hero{text-align:center;padding:12px 0 24px}.hero img{width:52px;height:52px;margin:0 auto 10px!important}.hero h1{font-size:26px;margin:0 0 8px;letter-spacing:-.02em}.hero p{margin:0;color:#555;font-size:15.5px;line-height:1.65}
 .card{border:1px solid #e4e4e0;border-radius:12px;padding:18px 20px;margin:0 0 16px;background:#fff}
@@ -65,8 +66,8 @@ body.empty #add{margin-left:auto}
 #figPick{height:36px;font-size:14px;padding:4px 6px;max-width:136px}
 #tabs{order:2;width:100%;padding-bottom:1px}#tabs:empty{display:none}#tabs button{min-height:34px;padding:4px 12px;font-size:13.5px}
 #stage{padding:14px 16px calc(96px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}body.empty #stage{padding:12px 14px 36px}#stage img{max-height:none}#stage table{font-size:14px;display:block;overflow-x:auto}
-.en{font-size:17px}.easy p,.flow p{font-size:17px;line-height:1.75}h2{font-size:19px;overflow-wrap:anywhere}.sheet{margin-top:6px}
-#back{position:fixed;top:calc(env(safe-area-inset-top) + 150px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
+.en{font-size:17px}.easy p,.flow p{font-size:17px;line-height:1.75}.flow .meta{font-size:12.5px;line-height:1.5}h2{font-size:19px;overflow-wrap:anywhere}.sheet{margin-top:6px}
+#back{position:fixed;top:calc(env(safe-area-inset-top) + 158px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
 aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;border-top:1px solid #d8d8d4;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0002;padding-bottom:env(safe-area-inset-bottom);max-height:calc(100dvh - 60px)}
 #grip{display:block;width:100%;border:0;background:none;min-height:0;padding:9px 0 3px}#grip span{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:auto}
 #log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;left:6px;right:auto}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
@@ -315,7 +316,8 @@ function render(id, row) {
       : picHit ? picHit.offsetTop - st.offsetTop - 8
       : needSheet || (!text && a) ? sheet.offsetTop - st.offsetTop + a[1] * im.height - st.clientHeight * (table || sec ? .1 : .6)
       : 0;
-    im.complete ? go() : im.onload = go;
+    if (big || hit || picHit || (text && !needSheet)) { go(); requestAnimationFrame(go); }
+    else if (im.complete) go(); else im.onload = go;
     view = id; mark(sec ? tabId : (!sec && a ? tabId : id), n);
     const nav = el('div', 'pagebar'); if (n > 1) nav.append(button('← 이전 쪽', () => show('p' + (n - 1), 0, true)), ' '); if (n < P.pages) nav.append(button('다음 쪽 →', () => show('p' + (n + 1), 0, true))); st.append(nav);
     return true;
@@ -354,6 +356,7 @@ function mark(id, pageNum) {
       $('prevPg').disabled = n <= 1;
       $('nextPg').disabled = n >= P.pages;
     } else {
+      if ([...$('pagePick').options].some(o => o.value === '')) $('pagePick').value = '';
       $('prevPg').disabled = true;
       $('nextPg').disabled = false;
     }
@@ -393,7 +396,7 @@ const english = s => TERMS.reduce((t, [re, en, end]) => t.replace(re, (_, j) => 
 // 한도(429)에 걸리면 같은 키로 다른 Gemini 모델을 쓴다. 한도는 모델마다 따로다.
 const BACKUP = { [FAST]: [EXACT, SMART], [EXACT]: [FAST, SMART], [SMART]: [EXACT, FAST] };
 // 아이폰 Safari는 화면을 끄거나 다른 앱으로 가면 진행 중이던 요청을 'Load failed'로 끊는다. 다시 돌아오면 이어서 재시도한다.
-const isNetErr = e => /load failed|failed to fetch|network|abort/i.test(e?.message || '') || e?.name === 'AbortError';
+const isNetErr = e => Boolean(e?.net) || /load failed|failed to fetch|network|abort/i.test(e?.message || '') || e?.name === 'AbortError';
 const whenVisible = () => new Promise(ok => {
   if (!document.hidden && navigator.onLine !== false) return setTimeout(ok, 450);
   const done = () => { if (!document.hidden && navigator.onLine !== false) { document.removeEventListener('visibilitychange', done); removeEventListener('online', done); setTimeout(ok, 500); } };
@@ -442,8 +445,13 @@ async function gemini1(model, prompt, schema, images = [], asIs = false) {
   const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse` : '/gemini/' + model, { method: 'POST',
     headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
   if (!r.ok) throw Object.assign(Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`), { limit: r.status === 429 });
-  const parts = SOLO ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) : (await r.json()).candidates[0].content.parts;
-  return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
+  const parts = SOLO
+    ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => { const s = l.slice(5).trim(); if (!s || s === '[DONE]') return []; try { return JSON.parse(s).candidates?.[0]?.content?.parts || []; } catch { return []; } })
+    : ((await r.json()).candidates?.[0]?.content?.parts || []);
+  const raw = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  if (!raw) throw Object.assign(Error('응답이 중간에 끊겼습니다.'), { net: true });
+  try { return JSON.parse(raw, (k, v) => typeof v === 'string' && !asIs ? english(v) : v); }
+  catch { throw Object.assign(Error('응답이 중간에 끊겼습니다.'), { net: true }); }
 }
 const explainText = (text, around, deeper) => deeper ? gemini(EXACT, tutorStyle() + `학생이 앞의 설명을 읽고도 이해하지 못해 그 안의 말을 다시 골랐다(${deeper}번째로 다시 고름). 고른 말 하나만 설명한다. 논문 내용이나 앞 설명을 요약하지 않는다.
 앞 설명에 나온 문장과 표현을 다시 쓰지 않는다. 학생이 아는 기초 사실에서 시작해 한 단계씩 이어 가서 고른 말에 도달한다(예: 초음파 영상의 밝기가 무엇을 뜻하는지 → 그 원리 → 그래서 이 소견이 생긴다). 한 문장에는 한 가지 사실만 쓴다.
@@ -474,7 +482,7 @@ async function makeHeads(p) {
 - name: 탭에 쓸 짧은 이름(1~4단어, 원문이 영어면 영어, 한국어면 한국어. 괄호·번호는 빼고 간결하게).
 - page: 그 단락이 시작되는 쪽 번호(정수, 1~${p.pages}). 원문의 "## p3" 같은 쪽 표시를 보고 정확히 쓴다.
 - start: 그 단락이 시작되는 곳의 원문 글자 그대로(소제목이 있으면 소제목, 소제목이 없으면 첫 문장의 첫 5~8단어).
-- 그림 설명글, 표 제목, 쪽 머리글, 초록 안의 소제목, References는 넣지 않는다.
+- 논문 제목(Title), 저자·소속, 그림 설명글, 표 제목(Table 1 등), 쪽 머리글, 초록 안의 소제목, References는 넣지 않는다.
 
 ${p.context}`, OBJ({ heads: ARR(OBJ({ name: STR, page: { type: 'INTEGER' }, start: STR })) }), [], true);
   return g.heads || [];
@@ -628,7 +636,7 @@ function paperListCard(papers, onRemoved) {
       del.onclick = async () => {
         if (!confirm(`"${name}" 논문을 이 기기에서 삭제할까요?`)) return;
         await store('delete', name);
-        if (P?.title === name) { P = null; $('tabs').replaceChildren(); }
+        if (P?.title === name) { P = null; setHome(null); view = ''; $('tabs').replaceChildren(); $('pager').hidden = true; $('figPick').hidden = true; }
         if (localStorage.paper === name) localStorage.removeItem('paper');
         const left = await syncPick();
         onRemoved(left);
@@ -741,7 +749,8 @@ async function readPdf(file, say) {
     if (text.trim().length < 100 && !/^\s*SLIDE\s+\d+/.test(text)) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; for (const l of r.lines) { const g = FIGLINE.exec(l[4]); if (g) { const k = (/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]; if (!alias[k] || +alias[k][0].slice(1) > at + 1) alias[k] = [`p${at + 1}`, l[1]]; } } }); }  // 먼저 끝난 쪽이 아니라 앞 쪽의 설명글
     lines.push(L); texts.push(text);
   }
-  for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${k}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
+  if (scans.length && !hasKey()) throw Error('스캔본 PDF는 설정에서 API 키를 먼저 연결해야 글자를 읽을 수 있습니다.');
+  for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${Math.min(k + 4, scans.length)}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
   return finish(file.name.replace(/\.pdf$/i, ''), n, alias, lines, imgs, texts);
 }
 function finish(title, n, alias, lines, imgs, texts) {
@@ -828,7 +837,29 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
   const cap = captionLine(L, k, y) || [.05, y, .95, y + .02], rows = L.filter(l => l[4].trim().length > 1).sort((a, b) => a[1] - b[1]), blk = [cap];
   for (const l of rows) if (l[1] > blk.at(-1)[1] && l[1] - blk.at(-1)[3] < .012 && Math.abs(l[0] - cap[0]) < .03) blk.push(l);
   const x0 = cap[0] - .012, x1 = Math.max(...blk.map(l => l[2])) + .012, over = l => l[0] < x1 && l[2] > x0;
-  if (/^table/.test(k)) { let end = blk.at(-1)[3]; for (const l of rows) if (over(l) && l[1] > end && l[1] - end < .025) { end = Math.max(end, l[3]); if (/^\s*Note\b/.test(l[4])) break; } return [x0, cap[1] - .008, x1, end + .008]; }
+  if (/^table/.test(k)) {
+    let tx0 = x0, tx1 = x1, end = blk.at(-1)[3], inNote = false;
+    const near = rows.filter(l => l[1] >= end - .005 && l[1] <= end + .12 && l[1] < .93);
+    if (cap[0] < .35 && near.some(l => l[2] > .55)) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
+    else for (const l of near) if (l[0] < tx1 + .12 && l[2] > tx0 - .05) { tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012); }
+    const tOver = l => l[0] < tx1 && l[2] > tx0;
+    for (const l of rows) {
+      if (l[1] <= cap[1] - .005 || l[1] >= .93 || !tOver(l)) continue;
+      if (l[1] > blk.at(-1)[3] + .015 && FIGLINE.test(l[4])) break;
+      const gap = l[1] - end;
+      if (inNote) { if (gap > .018) break; }
+      else {
+        if (gap > .055) break;
+        if (gap > .026) {
+          const hasSibling = rows.some(o => o !== l && tOver(o) && Math.abs(o[1] - l[1]) < .012 && Math.abs(o[0] - l[0]) > .08);
+          if (!hasSibling && (l[4].trim().length >= 44 || /^(introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()))) break;
+        }
+        if (/^\s*(Note|Notes|Source|Adapted)\b/i.test(l[4])) inNote = true;
+      }
+      end = Math.max(end, l[3]); tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012);
+    }
+    return [Math.max(0, tx0), Math.max(0, cap[1] - .01), Math.min(1, tx1), Math.min(.95, end + .014)];
+  }
   const long = l => l[4].trim().length >= 25, end = blk.at(-1)[3], words = blk.map(l => l[4].trim()).join(' ').replace(/(\w)- (\w)/g, '$1$2');
   // 설명글이 그림 옆에 붙은 경우: 좁은 설명글 왼쪽이나 오른쪽, 같은 높이에 본문 없이 넓은 빈 곳(그림)이 있다
   if (x1 - x0 < .4) {
@@ -847,16 +878,17 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
 function fit(page, b, L, table) {
   const W = page.naturalWidth, H = page.naturalHeight, c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(page, 0, 0); const d = g.getImageData(0, 0, W, H).data;
   let [x0, y0, x1, y1] = [b[0] * W, b[1] * H, b[2] * W, b[3] * H].map(Math.round); x0 = Math.max(0, x0); x1 = Math.min(W, x1);
-  const row = y => { let k = 0; for (let x = x0; x < x1; x++) k += d[(y * W + x) * 4] < 200; return k > 2; }, col = x => { let k = 0; for (let y = y0; y < y1; y++) k += d[(y * W + x) * 4] < 200; return k > 2; };
+  const row = y => { let k = 0; for (let x = x0; x < x1; x++) k += d[(y * W + x) * 4] < 200; return k > 2; }, col = x => { let k = 0; for (let y = y0; y < y1; y++) k += d[(y * W + x) * 4] < 200; return table ? k > 0 : k > 2; };
   while (y0 < y1 && !row(y0)) y0++; while (y1 > y0 && !row(y1 - 1)) y1--;
   // 맨 위의 가는 줄(쪽 머리 밑줄 같은 것)은 뺀다
   for (;;) { let r = y0, e; while (r < y1 && row(r)) r++; e = r; while (e < y1 && !row(e)) e++; if (!table && e < y1 && r - y0 < H * .014 && e - r > H * .006) y0 = e; else break; }
   if (y1 - y0 < H * .03) return null;
   const band = table ? [] : L.filter(l => l[4].trim().length >= 4 && l[3] * H > y0 && (l[1] * H < y1 || /^\s*(fig|table)/i.test(l[4]) && l[1] * H < y1 + H * .03)),  // 옆 단 본문, 옆 그림의 설명글에서 멈춘다
     wallR = Math.min(W - 1, ...band.filter(l => l[0] >= b[2] - .01).map(l => l[0] * W - 4)), wallL = Math.max(0, ...band.filter(l => l[2] <= b[0] + .01).map(l => l[2] * W + 4));
-  const G = W * (table ? .008 : .025), grow = (x, step, lim) => { let last = x, w = 0; for (; step > 0 ? x < lim : x > lim; x += step) { if (col(x)) { last = x; w = 0; } else if (++w > G) break; } return last; };
+  const G = W * (table ? .15 : .025), grow = (x, step, lim) => { let last = x, w = 0; for (; step > 0 ? x < lim : x > lim; x += step) { if (col(x)) { last = x; w = 0; } else if (++w > G) break; } return last; };
   x1 = grow(x1 - 1, 1, wallR) + 1; x0 = grow(x0, -1, wallL);
   while (x0 < x1 && !col(x0)) x0++; while (x1 > x0 && !col(x1 - 1)) x1--;
+  if (table) { const limY = Math.min(H - 1, Math.round(y1 + H * .025)); for (let r = y1, w = 0; r < limY; r++) if (row(r)) { y1 = r + 1; w = 0; } else if (++w > H * .014) break; }
   // 그림이 설명글 옆으로 더 내려가면(설명글 오른쪽에 C 칸 같은 것) 그쪽 띠를 따라 아래로 늘리고, 설명글 자리는 하얗게 지운다
   let mask; const sx = b.cap && Math.round(b.cap[2] * W);
   if (sx && x1 - sx > W * .1) { const lim = Math.min(H * .95, ...L.filter(l => l[2] * W > sx && l[0] * W < x1 && l[1] * H >= y1).map(l => l[1] * H - 2)), strip = y => { let k = 0; for (let x = sx; x < x1; x++) k += d[(y * W + x) * 4] < 200; return k > 2; };
@@ -896,7 +928,8 @@ function cropped(page, L, k, y, letter) {
   if (/^table/.test(k)) return d; const box = el('div'); box.append(d, el('p', 'capt', words)); return box;
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
-const META = /^(AJR\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|Received\b|Accepted\b|Keywords\b|\d?(All|Both|Each) authors?\b|\d?Department of\b|Address correspondence|Supported by|Presented at|Downloaded from|For personal use only|This article is available|(Pictorial Essay|Review Article|Original (Research|Article)|Case Report|(Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Vascular and Interventional|Women's) Imaging|Neuroradiology)$)/i;
+const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For personal use only.*|This article is available.*)$/i;
+const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|Received\b|Revised\b|Accepted\b|Keywords?\b|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Conflicts? of interest\b|Disclosures?\b|Funding\b|Grant\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See also\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
 // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
 function joined(lines) {
@@ -905,10 +938,21 @@ function joined(lines) {
   return L;
 }
 const glue = (a, b) => /\u00ad\s*$/.test(a) ? a.replace(/\u00ad\s*$/, '') + b : /[a-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : a + ' ' + b, T = p => p.textContent.trim();
-const CAP = /^(Fig(ure)?s?\.?\s*\d|Table\s+\d|[A-H](\s*(–|-|and|,)\s*[A-H])*,\s)/, body = p => !p.head && !p.cap && !CAP.test(T(p)), open = p => !/[.?!:]["'”’)\]]*$/.test(T(p));
+const CAP = /^(Fig(ure)?s?\.?\s*\d|Table\s+\d|[A-H](\s*(–|-|and|,)\s*[A-H])*,\s)/, body = p => !p.head && !p.cap && !p.meta && !CAP.test(T(p)), open = p => !/[.?!:]["'”’)\]]*$/.test(T(p));
 const nextBody = p => { for (let q = p.nextElementSibling; q && !q.head; q = q.nextElementSibling) if (body(q)) return q; };
+// 쪽에 있는 표(Table N)는 그림으로 잘라 보여주므로, 본문 흐름에서는 깨진 표 칸 조각을 뺀다
+function tableBoxesOn(n) {
+  const raw = P.lines?.[n - 1]; if (!raw) return [];
+  const L = joined(raw), out = [];
+  for (const [k, [pg, y]] of Object.entries(P.alias || {})) {
+    if (pg !== 'p' + n || !/^table/.test(k)) continue;
+    const b = P.box?.[k]?.slice(0, 4) || (captionLine(L, k, y) && figBox(L, k, y));
+    if (b) out.push(b);
+  }
+  return out;
+}
 // 쪽을 넘어가며 끊긴 문장: 앞 쪽 끝 문단에 다음 쪽 첫 조각을 붙이고, 다음 쪽에서는 그 조각을 뺀다
-const pageFlow = n => P.lines?.[n - 1] && flow(P.lines[n - 1], Object.values(P.sections).filter(s => s[0] === 'p' + n));
+const pageFlow = n => P.lines?.[n - 1] && flow(P.lines[n - 1], Object.values(P.sections).filter(s => s[0] === 'p' + n), tableBoxesOn(n));
 function pageText(n) {
   const d = pageFlow(n); if (!d) return d;
   const nx = d.open && pageFlow(n + 1); if (nx?.lead) { const t = d.open.lastChild, cut = /[a-z]-\s*$/.test(t.textContent); t.textContent = t.textContent.trimEnd().replace(cut ? /-$/ : /$/, cut ? '' : ' ') + T(nx.lead); }
@@ -932,7 +976,7 @@ const pic = (k, letter) => { const pid = P.alias[k][0], im = el('img'); im.src =
 function places() {
   if (placed.has(P)) return placed.get(P); const at = {}, caps = {};
   for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
-    [...d.children].forEach(p => { if (p.tagName === 'P' && !p.head) for (const k of refs(T(p))) at[k] ||= [n, T(p).slice(0, 80)]; }); }
+    [...d.children].forEach(p => { if (p.tagName === 'P' && !p.head && !p.meta) for (const k of refs(T(p))) at[k] ||= [n, T(p).slice(0, 80)]; }); }
   for (const k of Object.keys(P.alias)) if (!at[k]) at[k] = [+P.alias[k][0].slice(1), ''];
   placed.set(P, { at, caps }); return placed.get(P);
 }
@@ -945,16 +989,17 @@ function pageView(n, pics) {
     const after = i && [...d.children].find(p => p.tagName === 'P' && T(p).startsWith(i)); after ? after.after(box, ...ps) : d.append(box, ...ps);
   }
   // 그 뒤에 다시 언급한 곳에는 작게 한 번 더
-  if (pics) for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.classList.contains('capt')) continue;
+  if (pics) for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('capt')) continue;
     const ks = [...new Set(refsL(T(p)).map(x => x.join(' ')))].map(x => x.split(' ')).filter(([k]) => at[k][0] !== n || !at[k][1] || !T(p).startsWith(at[k][1])); if (!ks.length) continue;
     const row = el('div', 'thumbs'); row.ys = row.xs = []; for (const [k, a] of ks) { const f = el('figure'); f.append(pic(k, a), el('figcaption', 0, k.replace('fig', 'Fig ').replace('table', 'Table ') + a)); row.append(f); }
     p.after(row); }
   return d;
 }
-function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
+function flow(lines, starts = [], skipBoxes = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
   // 단 순서로 읽는다: 왼쪽 단 위→아래, 그다음 단. PDF 안의 글 순서가 단 순서와 다른 논문이 있다.
-  const col = l => Math.floor(l[0] * 3 + .1), L = joined(lines).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
-  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\u00ad\s+(?=\S)/g, '').replace(/[ \t\u00a0]{2,}/g, ' ').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .062 || (l[1] < .066 || l[1] > .93) && l[4].length < 70)); if (rows.length < 5) return null;  // 쪽 머리글과 쪽 번호는 뺀다
+  const col = l => Math.floor(l[0] * 3 + .1), inSkip = l => skipBoxes.some(b => { const cx = (l[0] + l[2]) / 2, cy = (l[1] + l[3]) / 2; return cx >= b[0] - .01 && cx <= b[2] + .01 && cy >= b[1] - .005 && cy <= b[3] + .005; });
+  const L = joined(lines).filter(l => !inSkip(l)).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
+  const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\u00ad\s+(?=\S)/g, '').replace(/[ \t\u00a0]{2,}/g, ' ').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .062 || (l[1] < .066 || l[1] > .93) && l[4].length < 70)); if (rows.length < (skipBoxes.length ? 2 : 5)) return null;  // 쪽 머리글과 쪽 번호는 뺀다
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
@@ -965,17 +1010,25 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
     else p.textContent = glue(p.textContent, l[4]);
     p.ys.push(l[1]); p.xs.push(l[0]);
   });
-  // 저널 표기, DOI, 접수일, 저자와 소속, 키워드, 그림 패널 글자(A, B, AB)처럼 본문이 아닌 것은 뺀다
+  // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드 같은 메타데이터는 작은 보조 글꼴(.meta)로 따로 표시하고 번역하지 않는다
   const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
-  ps.forEach((p, i) => { const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
-    if (first && META.test(t) || first && t === cite || /^([A-H]\s*){1,4}$|^[A-Z]$|^\d{1,2}$/.test(t) || first && name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))) || p.meta === 0) { p.remove(); if (/^Keywords/i.test(t) && /,$/.test(t) && ps[i + 1]) ps[i + 1].meta = 0; }
-    else p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, '').replace(/\s*\(Fig(ure)?s?\.?\s*\d+ continues? on (the )?next page\)\s*/gi, ' ').trim(); });
+  const isMeta = t => META.test(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280);
+  ps.forEach((p, i) => {
+    const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
+    if (NOISE.test(t) || p.meta === 0) { p.remove(); return; }
+    if (isMeta(t) || (first && (t === cite || (name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))))))) {
+      p.meta = true; p.head = false; p.className = 'meta';
+      if (/^(Keywords|Abbreviations|Content Codes)/i.test(t) && /[,:]$/.test(t) && ps[i + 1] && T(ps[i + 1]).length < 200) { ps[i + 1].meta = true; ps[i + 1].head = false; ps[i + 1].className = 'meta'; }
+      return;
+    }
+    p.textContent = p.textContent.replace(/^([A-H]\s?){1,4} (?=Fig)/, '').replace(/\s*\(Fig(ure)?s?\.?\s*\d+ continues? on (the )?next page\)\s*/gi, ' ').trim();
+  });
   // 그림 설명글과 그 뒤 조각: '('로 시작하거나, 앞 설명글이 문장 중간에서 끊겼는데 소문자로 이어지는 문단
-  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250 && Math.abs(p.xs[0] - prev.xs.at(-1)) < .05 && p.ys[0] - prev.ys.at(-1) < .03 && p.ys[0] > prev.ys.at(-1)))); prev = p; } }
+  { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && !p.meta && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250 && Math.abs(p.xs[0] - prev.xs.at(-1)) < .05 && p.ys[0] - prev.ys.at(-1) < .03 && p.ys[0] > prev.ys.at(-1)))); prev = p; } }
   // 단이 바뀌거나 그림 설명글이 끼어 끊긴 문장은 다음 본문 문단과 잇는다
   for (const p of [...d.children]) { let q; while (p.parentNode && body(p) && open(p) && (q = nextBody(p)) && (/^[a-z]/.test(T(q)) || /-$/.test(T(p)))) { p.textContent = glue(T(p), T(q)); p.ys.push(...q.ys); p.xs.push(...q.xs); q.remove(); } }
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
-  for (const p of [...d.children]) { if (p.head) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
+  for (const p of [...d.children]) { if (p.head || p.meta) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
     const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
     for (let i = 1; i < parts.length; i += 2) { const q = el('p', 'part'); q.ys = p.ys; q.xs = p.xs; q.append(el('b', 0, parts[i].trim()), ' ', parts[i + 1].trim()); out.push(q); }
     p.replaceWith(...out); }
@@ -985,7 +1038,8 @@ function flow(lines, starts = []) {  // starts: 이 쪽에서 단락이 시작�
 // 한 줄 원문, 한 줄 한글. 번역은 쪽마다 한 번 받아 기기에 남기고, 다음 쪽은 미리 받아 둔다.
 const SENT = /(?<!\b(?:Figs?|al|vs|e\.g|i\.e|Dr|No|St|ca|approx|[A-Z]))(?<=[.?!][)"”\]]?)\s+(?=[A-Z(\["“])/, koWait = new Map();
 const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.length && a.at(-1).length + x.length < 220 && a.at(-1).length < 120 ? a[a.length - 1] += ' ' + x : a.push(x), a), []);
-const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head).flatMap(p => chunks(p.textContent));
+const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head && !p.meta && !p.classList.contains('meta')).flatMap(p => chunks(p.textContent));
+const sameText = (a, b) => !b || a.toLowerCase().replace(/[^a-z0-9가-힣]/g, '') === b.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
 function koPage(n) {
   const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = pageView(n);
   const need = d ? sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
@@ -995,11 +1049,12 @@ function koPage(n) {
   return koWait.get(key);
 }
 function bilingual(d, n) {
-  const fill = have => { if (!d.isConnected) return; const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
-    for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
+  const fill = have => { if (!d.isConnected || !Object.keys(have).length) return; const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
+    for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta') || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
       p.replaceChildren(...chunks(p.textContent).flatMap((x, i) => { const en = el('span', 'en');
         if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
-        return [en, el('span', 'ko', have[x] || '')]; })); }
+        const ko = sameText(x, have[x]) ? '' : have[x];
+        return [en, el('span', 'ko', ko)]; })); }
     if (top) st.scrollTop += top.getBoundingClientRect().top - was; };
   const me = P;  // 이 쪽을 먼저, 그다음 쪽은 미리 번역해 둔다(모든 쪽을 한꺼번에 하면 Gemini 한도에 걸린다)
   koPage(n).then(fill, e => { if (!d.isConnected) return; const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).then(() => P === me && n < me.pages && koPage(n + 1)).catch(() => {});
@@ -1267,15 +1322,18 @@ function drawTabs() {
   const pager = $('pager'), pp = $('pagePick');
   pager.hidden = !P.pages;
   if (P.pages) {
-    pp.replaceChildren(...Array.from({ length: P.pages }, (_, i) => {
+    const opts = [];
+    if (P.intro) { const o = el('option', 0, '소개'); o.value = ''; opts.push(o); }
+    for (let i = 0; i < P.pages; i++) {
       const o = el('option', 0, P.lecture ? `슬라이드 ${i + 1} / ${P.pages}` : `${i + 1} / ${P.pages}쪽`);
       o.value = 'p' + (i + 1);
-      return o;
-    }));
+      opts.push(o);
+    }
+    pp.replaceChildren(...opts);
   }
 }
-$('pagePick').onchange = e => { if (P?.pages && e.target.value) { show(e.target.value, 0, true); e.target.blur(); } };
-$('prevPg').onclick = () => { const n = +(/^p(\d+)$/.exec($('pagePick').value)?.[1] || 1); if (P?.pages && n > 1) show('p' + (n - 1), 0, true); };
+$('pagePick').onchange = e => { if (!P?.pages) return; show(e.target.value || 'intro', 0, true); e.target.blur(); };
+$('prevPg').onclick = () => { const n = +(/^p(\d+)$/.exec($('pagePick').value)?.[1] || 0); if (P?.pages && n > 1) show('p' + (n - 1), 0, true); };
 $('nextPg').onclick = () => { const n = +(/^p(\d+)$/.exec($('pagePick').value)?.[1] || 0); if (P?.pages && n < P.pages) show('p' + (n + 1), 0, true); };
 $('figPick').onchange = e => { if (P && e.target.value) { show(e.target.value, 0, false); e.target.blur(); } };
 async function open_(name) {
@@ -1294,17 +1352,18 @@ async function open_(name) {
   }
   show('p1', 0, true); guide(name);
 }
-let guiding = null;
+let guiding = null, guideSeq = 0;
 async function guide(name, force = false) {
   const mine = P, at = seq;
   if (!mine?.pages || (!force && (!hasKey() || guiding === mine))) return;
+  const gid = ++guideSeq;
   guiding = mine;
   const save = () => SOLO ? store('put', mine, name) : post('/guide', { name, intro: mine.intro, easy: mine.easy, heads: mine.heads });
   try {
     if (force || !mine.heads?.length) {
       status('단락을 나누는 중… (1/3)');
       const heads = await makeHeads(mine);
-      if (P !== mine) return;
+      if (P !== mine || gid !== guideSeq) return;
       if (heads.length) {
         mine.heads = heads;
         await save();
@@ -1315,7 +1374,7 @@ async function guide(name, force = false) {
     if (force || !mine.intro?.length) {
       status('논문 소개를 만드는 중… (2/3)');
       const intro = await makeIntro(mine);
-      if (P !== mine) return;
+      if (P !== mine || gid !== guideSeq) return;
       if (intro.length) {
         mine.intro = intro;
         await save();
@@ -1327,17 +1386,17 @@ async function guide(name, force = false) {
     if (force || !mine.easy?.length) {
       status('쪽별 핵심 해설을 만드는 중… (3/3)');
       const easyPages = await makeEasyPages(mine);
-      if (P !== mine) return;
+      if (P !== mine || gid !== guideSeq) return;
       if (easyPages.length) {
         mine.easy = easyPages;
         await save();
       }
     }
-    if (P === mine && !live) status('');
+    if (P === mine && gid === guideSeq && !live) status('');
   } catch (e) {
-    if (P === mine && !live) $('status').replaceChildren('안내를 만들지 못했습니다: ' + e.message + ' ', button('이어서 만들기', () => guide(name)));
+    if (P === mine && gid === guideSeq && !live) $('status').replaceChildren('안내를 만들지 못했습니다: ' + e.message + ' ', button('이어서 만들기', () => guide(name)));
   } finally {
-    if (guiding === mine) guiding = null;
+    if (guiding === mine && gid === guideSeq) guiding = null;
   }
 }
 // 맥: PDF를 올리면 바로 읽고, 소개와 쉬운 설명까지 만들어 띄운다.
