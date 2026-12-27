@@ -473,8 +473,20 @@ function parseJsonText(raw, asIs) {
   const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fence) s = fence[1].trim();
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a >= 0 && b > a) s = s.slice(a, b + 1);
-  return JSON.parse(s, (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
+  const jsonPart = (a >= 0 && b > a) ? s.slice(a, b + 1) : s;
+  let obj;
+  try {
+    obj = JSON.parse(jsonPart, (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
+  } catch (e) {
+    if (!asIs && s && !/^[\s{[]/.test(s)) return { text: english(s), query: '', ref: '' };
+    throw e;
+  }
+  if (obj && typeof obj === 'object' && !Array.isArray(obj) && !String(obj.text || '').trim()) {
+    for (const k of ['explanation', 'answer', 'meaning', 'description', 'definition', 'summary', 'content', 'response']) {
+      if (typeof obj[k] === 'string' && obj[k].trim()) { obj.text = obj[k].trim(); break; }
+    }
+  }
+  return obj;
 }
 // 모델이 규칙을 어기고 쓴 한글 의학 용어를 영어로 바꾼다. 세 번째 값은 끝소리(v 모음, c 받침, l ㄹ)로, 조사를 맞추는 데 쓴다. 긴 말을 앞에 둔다.
 const TERMS = `견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_joint c|관절연골 articular_cartilage v|관절낭 joint_capsule l|관절면 articular_surface v|신뢰구간 confidence_interval l|재탈구 redislocation c|탈구 dislocation c|장폐색 bowel_obstruction c|소장 폐쇄 small_bowel_obstruction c|위절제술 gastrectomy v|좌하복부 left_lower_quadrant v|우하복부 right_lower_quadrant v|좌상복부 left_upper_quadrant v|우상복부 right_upper_quadrant v|단순 복부 방사선 사진 abdominal_radiograph v|단순 복부 촬영 abdominal_radiograph v|복부 단순 촬영 abdominal_radiograph v|소장 small_bowel l|대장 large_bowel l|유착 adhesion c|병변 lesion c|종괴 mass v|음영 결손 filling_defect v|저음영 low_attenuation c|고에코 hyperechoic c|저에코 hypoechoic c|무에코 anechoic c|후방음향그림자 posterior_acoustic_shadow v|후방 음향 그림자 posterior_acoustic_shadow v|후방 음영 posterior_acoustic_shadow v|음향 그림자 acoustic_shadow v|내강 lumen c|위장관 gastrointestinal_tract v|고음영 high_attenuation c|골절 fracture v|연골 cartilage v|인대 ligament v|상완골 humerus v|견갑골 scapula v|대퇴골 femur v|경골 tibia v|횡단면 axial_plane c|관상면 coronal_plane c|시상면 sagittal_plane c|석회화 calcification c|부종 edema v|괴사 necrosis v|협착 stenosis v|폐색 obstruction c|폐쇄 obstruction c`
@@ -1712,6 +1724,16 @@ function sampleGlossaryExact(text, under = false) {
     [/common\s+hepatic\s+artery/, 'cha'],
     [/inferior\s+vena\s+cava/, 'ivc'],
     [/endoscopic\s+ultrasound/, 'eus'],
+    [/\buncinate\b/, 'uncinate process'],
+    [/\bteardrop\b/, 'teardrop sign'],
+    [/\bperineural\b/, 'perineural invasion'],
+    [/\bborderline\b/, 'borderline resectable'],
+    [/\bhounsfield\b/, 'hounsfield unit'],
+    [/\bmultiplanar\b/, 'multi-planar'],
+    [/\bsplenic\b/, 'splenic vein'],
+    [/\bduodenum\b/, 'duodenal'],
+    [/\bencasing\b|\bencased\b/, 'encasement'],
+    [/\babutting\b|\babuts\b/, 'abutment'],
   ];
   for (const [re, target] of ALIAS) if (re.test(qRaw) && P.glossary[target]) return fmt(P.glossary[target]);
   if (P.glossary[qRaw]) return fmt(P.glossary[qRaw]);
@@ -1732,14 +1754,19 @@ async function openTip(text, around, look, under = false) {
     const key = (reviewing() ? 'r' : '') + under + text;
     const exactSample = (!look && P?.sample) ? sampleGlossaryExact(text, under) : null;
     let j = (exactSample && SOLO && !savedKeys().length) ? exactSample : (!look && asked.get(key));
-    if (j && /[\u4E00-\u9FFF]/.test(j.text || '')) j = null;
+    if (j && (!String(j.text || '').trim() || /[\u4E00-\u9FFF]/.test(j.text || ''))) j = null;
     if (!j && !hasKey()) {
       out.textContent = '실시간 AI 설명을 보려면 설정에서 무료 Gemini 또는 원하는 AI 모델을 연결해 주세요.';
       t.append(button('AI 연결하기', () => { hideTip(); setup(); }));
       picked = '';
       return;
     }
-    if (!j) j = await (look ? explainImage(look, around.slice(0, 1200)) : explainText(text.slice(0, 800), around.slice(-1000), under && document.querySelectorAll('.tip').length - 1));
+    if (!j) {
+      const call = () => look ? explainImage(look, around.slice(0, 1200)) : explainText(text.slice(0, 800), around.slice(-1000), under && document.querySelectorAll('.tip').length - 1);
+      j = await call();
+      if (!String(j?.text || '').trim()) j = await call();
+      if (!String(j?.text || '').trim()) throw Error('AI가 빈 응답을 보냈습니다. 다시 선택해 주세요.');
+    }
     if (!look) asked.set(key, j); if (!t.isConnected) return;
     out.textContent = j.text; if (j.fix) t.append(fixBox(j)); toTop(t);
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
@@ -2027,7 +2054,7 @@ async function open_(name) {
   if (!P) return welcome();
   if (P.sample && (P.v || 0) < 7) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 7) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
-  localStorage.paper = name; const past = notesOf(P.title).filter(n => n.k === 'chat' && !/[\u4E00-\u9FFF]/.test(n.a || '')).slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key && !/[\u4E00-\u9FFF]/.test(n.a || '')).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
+  localStorage.paper = name; const goodNote = n => String(n.a || '').trim() && !/[\u4E00-\u9FFF]/.test(n.a || ''); const past = notesOf(P.title).filter(n => n.k === 'chat' && goodNote(n)).slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key && goodNote(n)).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();
   // 그림을 미리 전부 받아 두어 부르면 바로 뜨게 한다.
   preload = (P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img)).map(f => { const im = new Image(); im.src = src(f); return im; });
