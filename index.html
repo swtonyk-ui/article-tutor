@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Article Tutor"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="logo.svg"><title>Article Tutor</title><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; font-src 'self' data:; frame-src https://accounts.google.com; connect-src 'self' data: blob: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://accounts.google.com https://api.euihak.com https://*.workers.dev https://eutils.ncbi.nlm.nih.gov https://icite.od.nih.gov https://commons.wikimedia.org https://upload.wikimedia.org">
 <style>
 *{box-sizing:border-box}body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/1fr 360px;font:16px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;background:#fff;word-break:keep-all}
 body.empty{grid-template:auto 1fr/1fr}body.empty aside,body.empty #talk{display:none}
@@ -71,6 +71,9 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 <script>
 // 맥의 서버(server.py) 없이 열리면 단독 모드(아이폰, 윈도우): 논문과 기록은 이 기기 안에만 저장한다.
 const SOLO = !/^(127\.0\.0\.1|localhost)$|\.ts\.net$/.test(location.hostname) || location.search === '?solo';
+// Cloudflare Workers 초대제 로그인 프록시 설정 (worker/README.md 참고). 비워두면 본인 API 키 모드로 동작한다.
+const PROXY_URL = '';        // 예: 'https://article-tutor-proxy.your-id.workers.dev'
+const GOOGLE_CLIENT_ID = ''; // 예: '1234567890-xxxx.apps.googleusercontent.com'
 // ===== 음성 대화 조절 값 =====
 const MODEL = 'gemini-live-1', VOICE = 'Kore';
 const SILENCE_MS = 500;        // 말이 끝났다고 보는 침묵 길이. 말이 자꾸 끊기면 700으로
@@ -311,9 +314,15 @@ async function other(who, model, prompt, schema, images = [], asIs = false) {
 }
 async function gemini1(model, prompt, schema, images = [], asIs = false) {
   // 맥 없이: 조금씩 받는다(생각 요약도 받아 연결이 쉬지 않게). 아이폰 Safari는 1분 넘게 조용한 연결을 끊는다.
-  const r = await fetch(SOLO ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse` : '/gemini/' + model, { method: 'POST',
-    headers: SOLO ? { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' } : {}, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
-  if (!r.ok) throw Object.assign(Error({ 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`), { limit: r.status === 429 });
+  const sess = SOLO ? proxySession() : null;
+  const endpoint = !SOLO ? '/gemini/' + model : sess ? `${PROXY_URL.replace(/\/+$/, '')}/v1/gemini/${model}` : `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
+  const headers = !SOLO ? {} : sess ? { Authorization: 'Bearer ' + sess.token, 'Content-Type': 'application/json' } : { 'x-goog-api-key': needKey(), 'Content-Type': 'application/json' };
+  const r = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ contents: [{ parts: [...images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data: data.split(',')[1] } })), { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { ...(model === EXACT ? { thinkingLevel: 'minimal' } : {}), ...(SOLO && model === SMART ? { includeThoughts: true } : {}) } } }) });
+  if (sess && r.status === 401) { sessionStorage.removeItem('proxyAuth'); throw Error('로그인이 만료되었습니다. 설정에서 다시 Google 로그인해 주세요.'); }
+  if (!r.ok) {
+    const serverMsg = sess ? (await r.json().catch(() => ({}))).error : '';
+    throw Object.assign(Error(serverMsg || { 429: 'Gemini 사용 한도를 넘었습니다. 잠시 뒤 다시 해 주세요.', 400: 'Gemini가 거절했습니다. API 키를 확인해 주세요.', 403: 'Gemini가 거절했습니다. API 키를 확인해 주세요.' }[r.status] || `Gemini 오류(${r.status})`), { limit: r.status === 429 });
+  }
   const parts = SOLO ? (await r.text()).split('\n').filter(l => l.startsWith('data:')).flatMap(l => JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) : (await r.json()).candidates[0].content.parts;
   return JSON.parse(parts.filter(p => !p.thought).map(p => p.text || '').join(''), (k, v) => typeof v === 'string' && !asIs ? english(v) : v);
 }
@@ -399,7 +408,41 @@ const KEYS = { gemini: ['Gemini', 'Google', 'https://aistudio.google.com/apikey'
   claude: ['Claude', 'Anthropic', 'https://platform.claude.com/settings/keys', 'https://api.anthropic.com/v1/models?limit=1', v => ({ 'x-api-key': v, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' })],
   openai: ['OpenAI', 'OpenAI', 'https://platform.openai.com/api-keys', 'https://api.openai.com/v1/models', v => ({ Authorization: 'Bearer ' + v })] };
 const savedKeys = () => Object.keys(KEYS).filter(k => localStorage[k + 'Key']);
-const hasKey = () => !SOLO || savedKeys().length > 0;
+const proxyConfigured = () => Boolean(SOLO && PROXY_URL && GOOGLE_CLIENT_ID);
+function proxySession() {
+  if (!proxyConfigured()) return null;
+  try {
+    const s = JSON.parse(sessionStorage.proxyAuth || 'null');
+    if (s?.token && s.exp > Date.now() / 1000 + 30) return s;
+  } catch {}
+  sessionStorage.removeItem('proxyAuth');
+  return null;
+}
+const hasKey = () => !SOLO || Boolean(proxySession()) || savedKeys().length > 0;
+let gsiPromise = null;
+function loadGsi() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (!gsiPromise) gsiPromise = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+    s.onload = () => ok(); s.onerror = () => { gsiPromise = null; no(Error('Google 로그인 스크립트를 불러오지 못했습니다.')); };
+    document.head.append(s);
+  });
+  return gsiPromise;
+}
+async function verifyProxyToken(idToken) {
+  const r = await fetch(`${PROXY_URL.replace(/\/+$/, '')}/v1/me`, { headers: { Authorization: 'Bearer ' + idToken } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || `로그인 확인 실패(${r.status})`);
+  const sess = { token: idToken, email: j.email, name: j.name || '', tier: j.tier, exp: j.exp };
+  sessionStorage.proxyAuth = JSON.stringify(sess);
+  return sess;
+}
+function signOutProxy(onChanged) {
+  sessionStorage.removeItem('proxyAuth');
+  window.google?.accounts?.id?.disableAutoSelect?.();
+  onChanged?.();
+}
 async function saveKey(v, kind = 'gemini') {
   if (!SOLO) return post('/key', { key: v, kind });
   const [, who, , check, headers] = KEYS[kind], r = await fetch(check, { headers: headers(v) });
@@ -444,15 +487,50 @@ function keyForm(kind, onChanged) {
   return box;
 }
 function apiKeyCard(onChanged) {
-  const card = el('section', 'card'), head = el('h2', 0, 'AI 연결'), keys = savedKeys();
-  const badge = el('span', 'badge' + (hasKey() ? ' ok' : ''), !SOLO ? '맥 서버 연결' : keys.length ? keys.map(k => KEYS[k][0]).join(' · ') + ' 연결됨' : '키 입력 필요');
+  const card = el('section', 'card'), head = el('h2', 0, 'AI 연결'), keys = savedKeys(), sess = proxySession();
+  const badgeText = !SOLO ? '맥 서버 연결'
+    : sess ? (sess.tier === 'paid' ? 'Google 로그인 · 유료 전용' : 'Google 로그인 · 무료 우선')
+    : keys.length ? keys.map(k => KEYS[k][0]).join(' · ') + ' 연결됨'
+    : proxyConfigured() ? '로그인 또는 키 필요' : '키 입력 필요';
+  const badge = el('span', 'badge' + (hasKey() ? ' ok' : ''), badgeText);
   head.append(badge); card.append(head);
-  card.append(keyForm('gemini', onChanged));
-  const fold = el('details', 'key-fold'), extras = ['claude', 'openai'].filter(k => localStorage[k + 'Key']);
-  fold.append(el('summary', 0, '예비 키 추가: Claude · OpenAI (선택)' + (extras.length ? ` · ${extras.map(k => KEYS[k][0]).join(', ')} 연결됨` : '')));
-  fold.append(el('p', 'kind', 'Gemini 한도가 차거나 Gemini 키가 없을 때 자동으로 이어서 사용합니다.'), keyForm('claude', onChanged), keyForm('openai', onChanged));
-  card.append(fold);
-  card.append(el('p', 'privacy-note', SOLO ? '보안 안내: 서버와 DB가 없습니다. API 키와 논문·기록은 이 기기의 브라우저 안에만 저장되며 AI 회사로만 직접 전송됩니다. 공용 컴퓨터에서는 키를 저장하지 마세요.' : '키는 이 맥의 API키.txt, Claude키.txt, OpenAI키.txt에만 저장됩니다.'));
+
+  if (proxyConfigured()) {
+    const authBox = el('div', 'key-item'), note = el('p', 'kind'); note.setAttribute('role', 'status');
+    if (sess) {
+      const row = el('div', 'row');
+      row.append(el('span', 0, `${sess.email} (${sess.tier === 'paid' ? '유료 전용 · 학습 제외' : '무료 우선 · 한도 시 자동 전환'})`), button('로그아웃', () => signOutProxy(onChanged)));
+      authBox.append(row);
+    } else {
+      const btnSlot = el('div');
+      authBox.append(el('p', 'kind', '허용된 Google 계정으로 로그인하면 API 키 입력 없이 바로 사용할 수 있습니다.'), btnSlot, note);
+      loadGsi().then(() => {
+        if (!btnSlot.isConnected) return;
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: async resp => {
+            note.textContent = '로그인 확인 중…';
+            try { await verifyProxyToken(resp.credential); onChanged?.(); }
+            catch (e) { note.textContent = e.message; }
+          },
+        });
+        google.accounts.id.renderButton(btnSlot, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'ko' });
+      }).catch(e => { note.textContent = e.message; });
+    }
+    card.append(authBox);
+    const fold = el('details', 'key-fold');
+    fold.append(el('summary', 0, '또는 본인 API 키 직접 연결 (선택)' + (keys.length ? ` · ${keys.map(k => KEYS[k][0]).join(', ')} 연결됨` : '')));
+    fold.append(keyForm('gemini', onChanged), keyForm('claude', onChanged), keyForm('openai', onChanged));
+    card.append(fold);
+  } else {
+    card.append(keyForm('gemini', onChanged));
+    const fold = el('details', 'key-fold'), extras = ['claude', 'openai'].filter(k => localStorage[k + 'Key']);
+    fold.append(el('summary', 0, '예비 키 추가: Claude · OpenAI (선택)' + (extras.length ? ` · ${extras.map(k => KEYS[k][0]).join(', ')} 연결됨` : '')));
+    fold.append(el('p', 'kind', 'Gemini 한도가 차거나 Gemini 키가 없을 때 자동으로 이어서 사용합니다.'), keyForm('claude', onChanged), keyForm('openai', onChanged));
+    card.append(fold);
+  }
+
+  card.append(el('p', 'privacy-note', SOLO ? '보안 안내: 서버 DB가 없습니다. 논문과 기록은 이 기기의 브라우저 안에만 저장되며, 로그인 프록시도 본문을 저장·로깅하지 않고 즉시 전달합니다. 공용 컴퓨터에서는 키 저장 및 로그인을 피하세요.' : '키는 이 맥의 API키.txt, Claude키.txt, OpenAI키.txt에만 저장됩니다.'));
   return card;
 }
 function uploadCard(onDone) {

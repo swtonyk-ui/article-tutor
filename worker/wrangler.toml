@@ -1,0 +1,18 @@
+name = "article-tutor-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 쉼표로 구분된 허용 프론트엔드 Origin (정확히 일치하는 Origin만 CORS 허용)
+ALLOWED_ORIGINS = "https://article.euihak.com"
+# 사용자당 분당 최대 요청 수 (메모리 기반 기본 방어)
+MAX_RPM = "40"
+# 허용된 Gemini 모델 목록 (쉼표 구분)
+ALLOWED_MODELS = "gemini-3.5-flash-lite,gemini-3.6-flash,gemini-4-hydrogen,gemini-helium,gemini-2.5-flash-lite,gemini-2.5-flash"
+
+# 아래 민감한 값들은 wrangler.toml에 적지 말고 반드시 Secret으로 등록하세요:
+#   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put GEMINI_PAID_KEY
+#   npx wrangler secret put GEMINI_FREE_KEY
+#   npx wrangler secret put PAID_ONLY_EMAILS
+#   npx wrangler secret put ALLOWED_EMAILS
