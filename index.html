@@ -70,7 +70,7 @@ body.empty #add{margin-left:auto}
 #back{position:fixed;top:calc(env(safe-area-inset-top) + 158px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
 aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;border-top:1px solid #d8d8d4;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0002;padding-bottom:env(safe-area-inset-bottom);max-height:calc(100dvh - 60px)}
 #grip{display:block;width:100%;border:0;background:none;min-height:0;padding:9px 0 3px}#grip span{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:auto}
-#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;left:6px;right:auto}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
+#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column;overflow:hidden}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;left:6px;right:auto}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
 #status{padding:4px 14px;border:0;font-size:13px;color:#555}form{border-top:0;padding:6px 10px 8px}#now.on{display:block;background:#111;color:#fff}
 #big img{max-width:100vw;max-height:100dvh}}
 </style>
@@ -290,7 +290,7 @@ function render(id, row) {
       bilingual(text, n);
       rawFold = el('details', 'raw-pdf');
       rawFold.append(el('summary', 0, `PDF 원문 쪽 보기 (${n}쪽)`), sheet);
-      st.replaceChildren(text, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []), rawFold);
+      st.replaceChildren(text, rawFold);
     } else if (big) {
       const { caps, mentions, at } = places(), capList = caps[aliasKey] || [], mList = mentions[aliasKey] || [];
       const wrap = el('div', 'flow src'), picBox = el('div', 'inpic');
@@ -306,10 +306,10 @@ function render(id, row) {
       const pagesToRead = [...new Set([n, goPg, ...mList.map(m => m.pg)])];
       rawFold = el('details', 'raw-pdf');
       rawFold.append(el('summary', 0, `PDF 원문 쪽 보기 (${n}쪽)`), sheet);
-      st.replaceChildren(wrap, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []), rawFold);
+      st.replaceChildren(wrap, rawFold);
       bilingualBox(wrap, pagesToRead);
     } else {
-      st.replaceChildren(sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []));
+      st.replaceChildren(sheet);
     }
     textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
@@ -516,14 +516,6 @@ terms의 t는 용어, d는 1~2문장의 설명, q는 참고 사진을 찾을 짧
 
 ${p.context}`, OBJ({ intro: ARR(OBJ({ h: STR, p: ARR(STR), terms: GUIDE_TERMS, fig: STR }, ['h', 'p'])) }));
   return g.intro || [];
-}
-async function makeEasyPages(p) {
-  const g = await gemini(FAST, tutorStyle() + `아래 ${p.lecture ? '강의' : '논문'}의 쪽별 핵심 해설을 JSON으로 쓴다.
-pages: 정확히 ${p.pages}개, 쪽 순서대로(1~${p.pages}쪽). p는 그 쪽의 핵심을 쓴 1~2문단(각 1~3문장). terms는 모르면 그 쪽을 이해할 수 없는 전문 개념만 0~1개(대부분 빈 배열).
-terms의 t는 용어, d는 1~2문장의 설명, q는 참고 사진을 찾을 짧은 영어 의학 검색어(사진이 도움 되지 않으면 빈 문자열).
-
-${p.context}`, OBJ({ pages: ARR(OBJ({ p: ARR(STR), terms: GUIDE_TERMS }, ['p'])) }));
-  return g.pages || [];
 }
 
 // ===== 근거 찾기: 실제 논문 초록을 검색하고, 그 안에 있는 문장으로만 답한다 =====
@@ -1172,12 +1164,12 @@ syncVoiceBtn();
 voiceBox.onchange = () => { localStorage.voiceEnabled = voiceBox.checked ? 'on' : 'off'; syncVoiceBtn(); if (!voiceBox.checked && live) stop(); };
 async function explain() {
   if (!autoBox.checked) return;
-  const sel = getSelection(), text = sel.toString().replace(/-\n/g, '').replace(/\s+/g, ' ').trim();
+  const sel = getSelection(), text = selText();
   if (!P || text.length < 2 || text === picked || !sel.rangeCount) return;
   const r = sel.getRangeAt(0), node = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-  if (!node.closest('#stage,#log') || node.closest('button')) return;
+  if (!node?.closest('#stage,#log') || node.closest('button')) return;
   picked = text;
-  const around = (node.closest('.tip,.s,.easy,.term,table,p.ai,p.me,.sheet') || node).textContent, at = Math.max(0, around.indexOf(text.slice(0, 20)) - 700);
+  const around = (node.closest('.tip,.s,.easy,.term,table,p,.sheet') || node).textContent;
   openTip(text, (node.closest('.tip') ? [...document.querySelectorAll('.tip')].map(x => x.querySelector('p')?.textContent || '').join('\n') : around).slice(-2400), null, !!node.closest('.tip'));
 }
 const fallbackPhotoQuery = (text, answer = '') => {
@@ -1189,14 +1181,16 @@ const fallbackPhotoQuery = (text, answer = '') => {
 async function openTip(text, around, look, under = false) {
   if (under && tip && tip.querySelector('b')?.textContent === text) return;
   if (under && tip) tip.id = ''; else hideTip();
-  const t = tip = el('div'), out = el('p', 0, '설명하는 중…'); t.id = 'tip'; t.className = 'tip'; t.setAttribute('role', 'status'); t.append(el('b', 0, text), out); t.append(button('✕', () => { t.remove(); if (!$('log').children.length) sheetUp(false); })); t.lastChild.className = 'x'; t.lastChild.setAttribute('aria-label', '닫기'); moved = false; $('log').append(t); sheetUp(true); toTop(t);
+  const t = tip = el('div'), out = el('p', 0, '설명하는 중…'); t.id = 'tip'; t.className = 'tip'; t.setAttribute('role', 'status'); t.append(el('b', 0, text), out);
+  t.append(button('✕', () => { t.remove(); if (tip === t) tip = null; picked = ''; if (!$('log').children.length) sheetUp(false); }));
+  t.lastChild.className = 'x'; t.lastChild.setAttribute('aria-label', '닫기'); moved = false; $('log').append(t); sheetUp(true); toTop(t);
   try {
     const key = (reviewing() ? 'r' : '') + under + text, j = !look && asked.get(key) || await (look ? explainImage(look, around) : explainText(text.slice(0, 1500), around, under && document.querySelectorAll('.tip').length - 1)); if (!look) asked.set(key, j); if (!t.isConnected) return;
     out.textContent = j.text; if (j.fix) t.append(fixBox(j)); toTop(t);
     if (!j.saved) { j.saved = 1; addNote({ k: look ? 'image' : 'drag', q: text, a: j.text, fix: j.fix || '', why: j.why || '', key: look ? '' : key }); }
     if (canRewrite() && !look && !j.fix && !under) t.append(button('고쳐 쓰기', () => { const was = reviewing; reviewing = () => true; openTip(text, around).finally(() => reviewing = was); }));
     const photoQ = (j.query || (!j.fix ? fallbackPhotoQuery(text, j.text) : '')).trim();
-    if (photoQ) t.append(photoButton(photoQ));
+    if (photoQ) t.append(photoButton(photoQ, null, () => t.querySelector('.photo')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })));
     const add = r => r.length && t.append(refList(r));
     if (j.refs) add(j.refs); else if (j.ref) answerWithPapers(look ? j.text : `${text.slice(0, 300)}: ${j.text}`, j.ref).then(r => add(j.refs = r), () => {});
     if (live && ready && !look) t.append(button('튜터에게 더 묻기', () => { hideTip(); ask(`"${text}"를 더 자세히 설명해 줘`); }));
@@ -1218,26 +1212,26 @@ async function askImage(im, name, caption, under) {
 }
 const withAsk = (shown, im, name, caption) => { const d = el('div', 'pic'), b = button('설명', () => askImage(im, name, caption, !!d.closest('.tip'))); b.className = 'ask'; b.setAttribute('aria-label', name + ' 설명'); d.append(shown, b); return d; };
 const figure = (im, id) => withAsk(im, im, id.replace('fig', 'Fig '), P.figs[id].s.map(s => s.en).join(' '));
-let downX = 0, downY = 0;
-addEventListener('pointerdown', e => { if (e.target.closest?.('button,input,a,summary,#big')) return; down = true; downX = e.clientX; downY = e.clientY; });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => {
+const selText = () => getSelection()?.toString().replace(/-\n/g, '').replace(/\s+/g, ' ').trim() || '';
+addEventListener('pointerdown', e => { if (e.target.closest?.('button,input,a,summary,#big')) return; down = true; });
+for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) addEventListener(k, e => {
   down = false;
-  if (phone.matches || e.target.closest?.('button,input,a,summary,#big')) return;
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10 && !getSelection().toString().trim()) return;
-  clearTimeout(pickTimer); pickTimer = setTimeout(explain, 60);
+  if (e.target.closest?.('button,input,a,summary,#big')) return;
+  const t = selText();
+  if (t.length >= 2 && t !== picked) { clearTimeout(pickTimer); pickTimer = setTimeout(explain, phone.matches ? 450 : 80); }
 });
-// 아이폰은 손잡이를 끌어 고르므로 선택이 멈춘 뒤에 설명한다. 스크롤 터치로 같은 선택이 반복 열리지 않게 선택이 비었을 때만 picked를 비운다.
+// 아이폰은 손잡이를 끌어 고르거나 길게 누를 때 pointerup이 생략될 수 있으므로, selectionchange가 멈춘 뒤(650ms) 항상 설명한다.
 document.addEventListener('selectionchange', () => {
   clearTimeout(pickTimer);
-  const t = getSelection()?.toString().replace(/-\n/g, '').replace(/\s+/g, ' ').trim() || '';
+  const t = selText();
   if (!t) { picked = ''; return; }
-  if (!down) pickTimer = setTimeout(explain, phone.matches ? 750 : 450);
+  if (t !== picked && (phone.matches || !down)) pickTimer = setTimeout(explain, phone.matches ? 650 : 400);
 });
 addEventListener('keydown', e => e.key === 'Escape' && !$('big').open && (tip ? hideTip() : goBack()));
 const post = async (u, b) => { const r = await fetch(u, { method: 'POST', body: JSON.stringify(b || {}) }), j = await r.json(); if (!r.ok) throw Error(j.error); return j; };
 // 오른쪽 칸은 스크롤 하나다. 새 질문이나 설명을 맨 위에 맞추고, 사용자가 직접 움직인 뒤에는 건드리지 않는다.
 let moved = false; for (const k of ['wheel', 'touchmove', 'pointerdown']) $('log').addEventListener(k, () => moved = true, { passive: true });
-const phone = matchMedia('(max-width:760px)'), sheetUp = open => document.body.classList.toggle('open', open);
+const phone = matchMedia('(max-width:760px)'), sheetUp = open => { document.body.classList.toggle('open', open); if (!open) picked = ''; };
 $('grip').onclick = () => sheetUp(!document.body.classList.contains('open'));
 $('stage').addEventListener('click', e => { if (phone.matches && !getSelection().toString() && !e.target.closest('button,a,summary,input,img,.ask')) sheetUp(false); });
 $('text').addEventListener('focus', () => phone.matches && sheetUp(true));
@@ -1446,7 +1440,7 @@ async function open_(name) {
   preload = (P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img)).map(f => { const im = new Image(); im.src = src(f); return im; });
   setHome(null);
   if (show('intro', 0, true)) {
-    if (P.pages && (!P.heads?.length || !P.easy?.length)) guide(name);
+    if (P.pages && !P.heads?.length) guide(name);
     return;
   }
   show('p1', 0, true); guide(name);
@@ -1457,10 +1451,10 @@ async function guide(name, force = false) {
   if (!mine?.pages || (!force && (!hasKey() || guiding === mine))) return;
   const gid = ++guideSeq;
   guiding = mine;
-  const save = () => SOLO ? store('put', mine, name) : post('/guide', { name, intro: mine.intro, easy: mine.easy, heads: mine.heads });
+  const save = () => SOLO ? store('put', mine, name) : post('/guide', { name, intro: mine.intro, heads: mine.heads });
   try {
     if (force || !mine.heads?.length) {
-      status('단락을 나누는 중… (1/3)');
+      status('단락을 나누는 중… (1/2)');
       const heads = await makeHeads(mine);
       if (P !== mine || gid !== guideSeq) return;
       if (heads.length) {
@@ -1471,7 +1465,7 @@ async function guide(name, force = false) {
       }
     }
     if (force || !mine.intro?.length) {
-      status('논문 소개를 만드는 중… (2/3)');
+      status('논문 소개를 만드는 중… (2/2)');
       const intro = await makeIntro(mine);
       if (P !== mine || gid !== guideSeq) return;
       if (intro.length) {
@@ -1480,15 +1474,6 @@ async function guide(name, force = false) {
         drawTabs();
         if (seq === at) show('intro', 0, true);
         else mark(view || 'p1');
-      }
-    }
-    if (force || !mine.easy?.length) {
-      status('쪽별 핵심 해설을 만드는 중… (3/3)');
-      const easyPages = await makeEasyPages(mine);
-      if (P !== mine || gid !== guideSeq) return;
-      if (easyPages.length) {
-        mine.easy = easyPages;
-        await save();
       }
     }
     if (P === mine && gid === guideSeq && !live) status('');
