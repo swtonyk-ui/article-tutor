@@ -286,15 +286,33 @@ function render(id, row) {
   if (P.pages) {
     const table = id.startsWith('table'), tabId = id;
     const sec = P.sections[id], a = sec || P.alias[id] || P.alias[id.replace(/[a-z]$/, '')]; if (a) id = a[0]; const n = +(/^p(\d+)$/.exec(id)?.[1] || 0); if (!n || n > P.pages) return false;
-    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && pageView(n, true), zoom = big && cropped(im, P.lines?.[n - 1] || [], tabId, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
+    const aliasKey = P.alias[tabId] ? tabId : tabId.replace(/[a-z]$/, '');
+    const im = el('img'); im.src = src(id + '.jpg'); im.alt = n + '쪽'; im.className = 'page'; const sheet = el('div', 'sheet'); sheet.append(im); const big = phone.matches && !sec && a, text = !big && pageView(n, true), zoom = big && cropped(im, P.lines?.[n - 1] || [], aliasKey, a[1]); im.onclick = () => phone.matches && enlarge(im.src);
     let rawFold = null;
     if (text) {
       bilingual(text, n);
       rawFold = el('details', 'raw-pdf');
       rawFold.append(el('summary', 0, `PDF 원문 쪽 보기 (${n}쪽)`), sheet);
       st.replaceChildren(text, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []), rawFold);
+    } else if (big) {
+      const { caps, mentions, at } = places(), capList = caps[aliasKey] || [], mList = mentions[aliasKey] || [];
+      const wrap = el('div', 'flow src'), picBox = el('div', 'inpic');
+      picBox.append(table ? zoom : zoom.firstChild);
+      wrap.append(picBox);
+      const fallbackCap = !capList.length && !table && zoom.querySelector('.capt')?.textContent?.trim();
+      for (const t of (capList.length ? capList : fallbackCap ? [fallbackCap] : [])) wrap.append(el('p', 'capt', t));
+      if (mList.length) {
+        const hd = el('p', 'hd', '본문에서 설명한 내용'); hd.head = true; wrap.append(hd);
+        for (const m of mList) wrap.append(el('p', 0, m.text));
+      }
+      const goPg = at[aliasKey]?.[0] || n;
+      const pagesToRead = [...new Set([n, goPg, ...mList.map(m => m.pg)])];
+      rawFold = el('details', 'raw-pdf');
+      rawFold.append(el('summary', 0, `PDF 원문 쪽 보기 (${n}쪽)`), sheet);
+      st.replaceChildren(wrap, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []), rawFold);
+      bilingualBox(wrap, pagesToRead);
     } else {
-      st.replaceChildren(big ? zoom : sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []));
+      st.replaceChildren(sheet, ...(P.easy?.[n - 1] ? [easy(P.easy[n - 1])] : []));
     }
     textLayer(sheet, P.lines?.[n - 1] || []);
     for (const [k, [pg, y]] of Object.entries(P.alias)) if (pg === id) {
@@ -917,26 +935,30 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
   const x0 = cap[0] - .012, x1 = Math.max(...blk.map(l => l[2])) + .012, over = l => l[0] < x1 && l[2] > x0;
   if (/^table/.test(k)) {
     let tx0 = x0, tx1 = x1, end = blk.at(-1)[3], inNote = false;
-    const near = rows.filter(l => l[1] >= end - .005 && l[1] <= end + .12 && l[1] < .93);
+    const noteLines = [], near = rows.filter(l => l[1] >= end - .005 && l[1] <= end + .12 && l[1] < .93);
     if (cap[0] < .35 && near.some(l => l[2] > .55)) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
     else for (const l of near) if (l[0] < tx1 + .12 && l[2] > tx0 - .05) { tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012); }
     const tOver = l => l[0] < tx1 && l[2] > tx0;
     for (const l of rows) {
       if (l[1] <= cap[1] - .005 || l[1] >= .93 || !tOver(l)) continue;
       if (l[1] > blk.at(-1)[3] + .015 && FIGLINE.test(l[4])) break;
-      const gap = l[1] - end;
+      const gap = l[1] - end, isNoteStart = /^\s*(Note|Notes|Source|Adapted)\b/i.test(l[4]);
       if (inNote) { if (gap > .018) break; }
       else {
         if (gap > .055) break;
-        if (gap > .026) {
+        if (isNoteStart) inNote = true;
+        else if (gap > .026) {
           const hasSibling = rows.some(o => o !== l && tOver(o) && Math.abs(o[1] - l[1]) < .012 && Math.abs(o[0] - l[0]) > .08);
           if (!hasSibling && (l[4].trim().length >= 44 || /^(introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()))) break;
         }
-        if (/^\s*(Note|Notes|Source|Adapted)\b/i.test(l[4])) inNote = true;
       }
+      if (inNote) noteLines.push(l[4].trim());
       end = Math.max(end, l[3]); tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012);
     }
-    return [Math.max(0, tx0), Math.max(0, cap[1] - .01), Math.min(1, tx1), Math.min(.95, end + .014)];
+    const titleTxt = blk.map(l => l[4].trim()).join(' ').replace(/(\w)- (\w)/g, '$1$2');
+    const noteTxt = noteLines.join(' ').replace(/(\w)- (\w)/g, '$1$2');
+    const capLines = [titleTxt, noteTxt].filter(Boolean);
+    return Object.assign([Math.max(0, tx0), Math.max(0, cap[1] - .01), Math.min(1, tx1), Math.min(.95, end + .014)], { words: capLines.join('\n'), capLines });
   }
   const long = l => l[4].trim().length >= 25, end = blk.at(-1)[3], words = blk.map(l => l[4].trim()).join(' ').replace(/(\w)- (\w)/g, '$1$2');
   // 설명글이 그림 옆에 붙은 경우: 좁은 설명글 왼쪽이나 오른쪽, 같은 높이에 본문 없이 넓은 빈 곳(그림)이 있다
@@ -1007,7 +1029,7 @@ function cropped(page, L, k, y, letter) {
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For personal use only.*|This article is available.*)$/i;
-const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|Received\b|Revised\b|Accepted\b|Keywords?\b|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Conflicts? of interest\b|Disclosures?\b|Funding\b|Grant\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See also\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
+const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Conflicts? of interest\b|Disclosures?\s*:|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See also\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
 // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
 function joined(lines) {
@@ -1052,11 +1074,18 @@ const placed = new WeakMap();
 const refsL = t => [...t.matchAll(/\b(Fig(?:ure)?s?|Tables?)\.?\s*(\d+[A-Z]?(?:\s*(?:,|and|–|-)\s*\d*[A-Z]?)*)/g)].flatMap(m => [...m[2].matchAll(/(\d+)([A-Z])?/g)].map(x => [(/^T/.test(m[1]) ? 'table' : 'fig') + x[1], x[2] || ''])).filter(x => P.alias[x[0]]), refs = t => refsL(t).map(x => x[0]);
 const pic = (k, letter) => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1], letter); return k.startsWith('table') ? c : c.firstChild; };
 function places() {
-  if (placed.has(P)) return placed.get(P); const at = {}, caps = {};
+  if (placed.has(P)) return placed.get(P); const at = {}, caps = {}, mentions = {};
   for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
-    [...d.children].forEach(p => { if (p.tagName === 'P' && !p.head && !p.meta) for (const k of refs(T(p))) at[k] ||= [n, T(p).slice(0, 80)]; }); }
-  for (const k of Object.keys(P.alias)) if (!at[k]) at[k] = [+P.alias[k][0].slice(1), ''];
-  placed.set(P, { at, caps }); return placed.get(P);
+    [...d.children].forEach(p => { if (p.tagName === 'P' && !p.head && !p.meta && !p.cap) { const txt = T(p); for (const k of new Set(refs(txt))) { at[k] ||= [n, txt.slice(0, 80)]; if ((mentions[k] ||= []).length < 3 && !mentions[k].some(m => m.text === txt)) mentions[k].push({ pg: n, text: txt }); } } }); }
+  for (const [k, [pg, y]] of Object.entries(P.alias)) {
+    if (!at[k]) at[k] = [+pg.slice(1), ''];
+    if (/^table/.test(k) && !caps[k]?.length) {
+      const fixed = P.box?.[k]?.[4], L = joined(P.lines?.[+pg.slice(1) - 1] || []);
+      const cl = fixed ? [fixed] : (captionLine(L, k, y) && figBox(L, k, y).capLines) || [];
+      if (cl.length) caps[k] = cl;
+    }
+  }
+  placed.set(P, { at, caps, mentions }); return placed.get(P);
 }
 function pageView(n, pics) {
   const d = pageText(n); if (!d) return d; takeCaps(d); for (const p of d.children) if (p.cap || CAP.test(T(p))) p.classList.add('capt'); const { at, caps } = places();
@@ -1118,24 +1147,46 @@ const SENT = /(?<!\b(?:Figs?|al|vs|e\.g|i\.e|Dr|No|St|ca|approx|[A-Z]))(?<=[.?!]
 const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.length && a.at(-1).length + x.length < 220 && a.at(-1).length < 120 ? a[a.length - 1] += ' ' + x : a.push(x), a), []);
 const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head && !p.meta && !p.classList.contains('meta')).flatMap(p => chunks(p.textContent));
 const sameText = (a, b) => !b || a.toLowerCase().replace(/[^a-z0-9가-힣]/g, '') === b.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+const KO_PROMPT = `아래 JSON 배열은 영상의학 논문 글 조각들이다. 순서대로 한 조각씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 읽는 사람은 영상의학과 전공의다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n`;
+function applyKo(d, have) {
+  if (!d.isConnected || !Object.keys(have).length) return;
+  const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
+  for (const p of [...d.children]) {
+    if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta') || p.querySelector('.ko')) continue;
+    const lab = p.querySelector('b')?.textContent;
+    p.replaceChildren(...chunks(p.textContent).flatMap((x, i) => {
+      const en = el('span', 'en');
+      if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
+      const ko = sameText(x, have[x]) ? '' : have[x];
+      return [en, el('span', 'ko', ko)];
+    }));
+  }
+  if (top) st.scrollTop += top.getBoundingClientRect().top - was;
+}
 function koPage(n) {
   const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = pageView(n);
   const need = d ? sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
   if (!need.length || !hasKey()) return Promise.resolve(have);
-  if (!koWait.has(key)) koWait.set(key, gemini(EXACT, `아래 JSON 배열은 영상의학 논문 글 조각들이다. 순서대로 한 조각씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 읽는 사람은 영상의학과 전공의다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n` + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
+  if (!koWait.has(key)) koWait.set(key, gemini(EXACT, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
     .then(g => { need.forEach((x, i) => have[x] = g.ko[i] || ''); try { localStorage[key] = JSON.stringify(have); } catch {} return have; }).finally(() => koWait.delete(key)));
   return koWait.get(key);
 }
 function bilingual(d, n) {
-  const fill = have => { if (!d.isConnected || !Object.keys(have).length) return; const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
-    for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta') || p.querySelector('.ko')) continue; const lab = p.querySelector('b')?.textContent;
-      p.replaceChildren(...chunks(p.textContent).flatMap((x, i) => { const en = el('span', 'en');
-        if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
-        const ko = sameText(x, have[x]) ? '' : have[x];
-        return [en, el('span', 'ko', ko)]; })); }
-    if (top) st.scrollTop += top.getBoundingClientRect().top - was; };
   const me = P;  // 이 쪽을 먼저, 그다음 쪽은 미리 번역해 둔다(모든 쪽을 한꺼번에 하면 Gemini 한도에 걸린다)
-  koPage(n).then(fill, e => { if (!d.isConnected) return; const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).then(() => P === me && n < me.pages && koPage(n + 1)).catch(() => {});
+  koPage(n).then(have => applyKo(d, have), e => { if (!d.isConnected) return; const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).then(() => P === me && n < me.pages && koPage(n + 1)).catch(() => {});
+}
+function bilingualBox(d, pages = []) {
+  const have = {};
+  for (const pg of pages) try { Object.assign(have, JSON.parse(localStorage['ko:' + P.title + ':' + pg] || '{}')); } catch {}
+  const need = sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  if (!need.length || !hasKey()) { applyKo(d, have); return; }
+  const key = 'ko:' + P.title + ':' + (pages[0] || 1);
+  gemini(EXACT, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) })).then(g => {
+    const saved = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
+    need.forEach((x, i) => { have[x] = saved[x] = g.ko[i] || ''; });
+    try { localStorage[key] = JSON.stringify(saved); } catch {}
+    applyKo(d, have);
+  }).catch(() => { applyKo(d, have); });
 }
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
