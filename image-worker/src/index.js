@@ -612,7 +612,11 @@ async function handleAi(request, env, origin) {
 
   // 1) Gemini 무료 티어 연동 (wrangler secret put GEMINI_API_KEY 설정 시 기본 사용)
   const wantsCf = reqModel.startsWith('@cf/');
+  const isSample = Boolean(body?.sample) || /PMC7183518|pancreatic ductal adenocarcinoma.*CC BY 4\.0/i.test(prompt);
   if (!wantsCf && env?.GEMINI_API_KEY) {
+    if (env?.FREE_AI_SAMPLE_ONLY === 'true' && !isSample) {
+      return json({ error: '무료 Gemini 체험은 샘플 논문에서만 제공됩니다. 본인 PDF 분석은 설정에서 본인 API 키를 연결해 주세요.' }, 403, origin);
+    }
     const res = await runGeminiFree(env, reqModel, prompt, body?.geminiSchema || null, images);
     if (res.status === 200) {
       return json({ text: res.text, model: res.model, provider: res.provider }, 200, origin, { 'Cache-Control': 'no-store' });
