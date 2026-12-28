@@ -99,9 +99,13 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 <script>
 // 맥의 서버(server.py) 없이 열리면 단독 모드(아이폰, 윈도우): 논문과 기록은 이 기기 안에만 저장한다.
 const SOLO = !/^(127\.0\.0\.1|localhost)$|\.ts\.net$/.test(location.hostname) || location.search === '?solo';
-// 무료 의학 이미지 검색 + 무료 AI Cloudflare Worker 주소 (기본 내장)
+// 샘플 논문 체험용 무료 의학 이미지 검색 + 무료 AI Cloudflare Worker 주소 (기본 내장)
 const IMAGE_PROXY_URL = 'https://article-tutor-images.swtonyk.workers.dev';
-const imageProxy = () => { const u = (localStorage.getItem('image_proxy_url') || IMAGE_PROXY_URL || '').trim().replace(/\/+$/, ''); return /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u) ? u : ''; };
+const validProxy = u => { const s = (u || '').trim().replace(/\/+$/, ''); return /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(s) ? s : ''; };
+const customImageProxy = () => validProxy(localStorage.getItem('image_proxy_url'));
+const imageProxy = () => customImageProxy() || validProxy(IMAGE_PROXY_URL);
+// 자기 논문(!P?.sample)에서는 운영자 기본 Cloudflare Worker를 절대 거치지 않는다(AI 해설·사진 검색 모두).
+const activeWorkerProxy = () => (P?.sample ? imageProxy() : customImageProxy());
 // ===== 음성 대화 조절 값 =====
 const MODEL = 'gemini-live-1', VOICE = 'Kore';
 const SILENCE_MS = 500;        // 말이 끝났다고 보는 침묵 길이. 말이 자꾸 끊기면 700으로
@@ -460,7 +464,7 @@ function restoreMemory(m, t = m.title) {
 }
 function download(obj, name) { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)], { type: 'application/json' })); a.download = name.replace(/[\\/:*?"<>|]/g, '_'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
 const STR = { type: 'STRING' }, ARR = items => ({ type: 'ARRAY', items }), OBJ = (properties, required = Object.keys(properties)) => ({ type: 'OBJECT', properties, required });
-function needKey() { if (!localStorage.geminiKey) { if (localStorage.claudeKey || localStorage.openaiKey || localStorage.groqKey || imageProxy()) throw Object.assign(Error('Gemini 키가 없습니다. 음성 대화는 Gemini 키가 있어야 됩니다.'), { nokey: true }); setup(); throw Error('먼저 설정에서 API 키를 넣어 주세요.'); } return localStorage.geminiKey; }
+function needKey() { if (!localStorage.geminiKey) { if (localStorage.claudeKey || localStorage.openaiKey || localStorage.openrouterKey || localStorage.groqKey || activeWorkerProxy()) throw Object.assign(Error('Gemini 키가 없습니다. 음성 대화는 Gemini 키가 있어야 됩니다.'), { nokey: true }); setup(); throw Error('먼저 설정에서 API 키를 넣어 주세요.'); } return localStorage.geminiKey; }
 // 토큰 절약: References 섹션을 제거하고 지정한 길이 이내로 문맥을 정리한다.
 function trimContext(ctx = '', max = 36000) {
   const s = String(ctx || '');
@@ -552,7 +556,7 @@ async function openrouterCall(modelId, prompt, schema, images = [], asIs = false
   return parseJsonText(text, asIs);
 }
 async function workerAiCall(modelId, prompt, schema, images = [], asIs = false) {
-  const proxy = imageProxy();
+  const proxy = activeWorkerProxy();
   if (!proxy) throw Object.assign(Error(), { skip: true });
   const r = await fetch(proxy + '/ai', {
     method: 'POST',
@@ -601,13 +605,13 @@ async function gemini(model, ...rest) {
       if (!localStorage.groqKey) continue;
       try { return await groqCall(selectedModel('groq', 'openai/gpt-oss-120b'), ...rest); } catch (e) { if (!e.skip) { err = e; if (!e.limit && who === primary) throw e; } }
     } else if (who === 'worker') {
-      if (!imageProxy()) continue;
+      if (!activeWorkerProxy()) continue;
       try { return await workerAiCall(selectedModel('worker', FAST), ...rest); } catch (e) { if (!e.skip) { err = e; if (!e.limit && who === primary) throw e; } }
     }
   }
   if (err) throw err;
   setup();
-  throw Error('먼저 설정에서 AI 모델(API 키 또는 무료 Worker)을 연결해 주세요.');
+  throw Error(P?.sample ? '먼저 설정에서 AI 모델(API 키 또는 무료 Worker)을 연결해 주세요.' : '내 논문은 본인 API 키로만 처리합니다. 설정에서 API 키를 연결해 주세요.');
 }
 async function other(who, model, prompt, schema, images = [], asIs = false) {
   const key = localStorage[who + 'Key'], name = who === 'claude' ? 'Claude' : 'Codex (OpenAI)'; if (SOLO && !key) throw Object.assign(Error(), { skip: true });
@@ -940,7 +944,7 @@ function workerForm(onChanged) {
     outside('Cloudflare Workers ↗', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/deploy-to-workers'),
   );
   if (localStorage.getItem('image_proxy_url')) actions.append(button('연결 해제', () => { localStorage.removeItem('image_proxy_url'); if (localStorage.aiProvider === 'worker') localStorage.removeItem('aiProvider'); onChanged?.(); }));
-  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 서버가 이미 연결되어 있어 일반 사용자는 따로 설정할 필요가 없습니다. 직접 띄운 Worker를 쓰고 싶을 때만 주소를 입력하세요.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
+  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 무료 서버는 샘플 논문 체험 전용입니다. 내 논문은 보안상 운영자 서버를 전혀 거치지 않으며, 직접 띄운 본인 Worker를 쓰고 싶을 때만 주소를 입력하세요.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
   return box;
 }
 let lastAiTab = '';
@@ -962,7 +966,7 @@ function apiKeyCard(onChanged) {
   const syncBadge = () => {
     const act = activeProvider();
     badge.textContent = !SOLO ? '맥 서버 연결'
-      : !hasPersonalKey() ? (imageProxy() ? '샘플·사진 무료 · 내 논문 키 필요' : '연결 필요')
+      : !hasPersonalKey() ? (imageProxy() ? '샘플 체험 무료 · 내 논문 키 필요' : '연결 필요')
       : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
     badge.className = 'badge' + (hasPersonalKey() ? ' ok' : '');
     for (const t of AI_TABS) {
@@ -1382,7 +1386,7 @@ async function commons(query) {
   return { images };
 }
 async function findImages(query) {
-  const proxy = imageProxy();
+  const proxy = activeWorkerProxy();
   if (proxy) {
     try {
       const r = await fetch(proxy + '/search?' + new URLSearchParams({ q: query }));
@@ -1813,7 +1817,7 @@ async function pixels(im) {  // 다른 사이트의 사진은 그대로 잘라 �
   const copy = new Image(); copy.crossOrigin = 'anonymous'; copy.referrerPolicy = 'no-referrer';
   if (SOLO) {
     const getBlob = async u => { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); };
-    const proxy = imageProxy();
+    const proxy = activeWorkerProxy();
     const blob = await getBlob(url).catch(e => proxy ? getBlob(proxy + '/img?' + new URLSearchParams({ url })) : Promise.reject(e));
     copy.src = URL.createObjectURL(blob);
   } else copy.src = (await post('/pic', { url })).data;
