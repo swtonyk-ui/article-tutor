@@ -1104,6 +1104,17 @@ function paperListCard(papers, onRemoved) {
   card.append(list);
   return card;
 }
+function localDownloadCard() {
+  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return null;
+  const bar = el('div', 'sample-card'), info = el('div', 's-info');
+  info.append(el('strong', 0, '내 PC 단독 실행 버전 (Windows · Mac)'), el('span', 0, '외부 도메인·중계 서버 0% · 압축 해제 후 바로 실행 (~0.7MB)'));
+  const a = el('a', 0, 'ZIP 받기 ↓');
+  a.href = './downloads/ArticleTutor-Local.zip';
+  a.download = 'ArticleTutor-Local.zip';
+  a.style.cssText = 'flex:none;display:inline-flex;align-items:center;padding:6px 12px;font-size:13.5px;border:1px solid #d0d0cc;border-radius:8px;background:#fff;color:#111;text-decoration:none;font-weight:500';
+  bar.append(info, a);
+  return bar;
+}
 async function welcome(keepScroll = false) {
   const prevTop = keepScroll ? $('stage').scrollTop : 0;
   if (live) stop();
@@ -1127,6 +1138,8 @@ async function welcome(keepScroll = false) {
     const list = paperListCard(papers, () => welcome(true));
     if (list) wrap.append(list);
   }
+  const localDl = localDownloadCard();
+  if (localDl) wrap.append(localDl);
   $('stage').replaceChildren(wrap); $('stage').scrollTop = prevTop; mark('');
   if (keepScroll) requestAnimationFrame(() => { $('stage').scrollTop = prevTop; });
 }
@@ -1168,6 +1181,8 @@ async function setup(keepScroll = false) {
     expCard.append(el('h2', 0, '다른 기기로 보내기'), el('p', 'kind', '지금 연 논문을 해석과 사진까지 파일 하나로 저장합니다. 아이폰, 갤럭시, 윈도우에서 열 수 있습니다.'), button('내보내기', exportPaper));
     d.append(expCard);
   }
+  const localDl = localDownloadCard();
+  if (localDl) d.append(localDl);
   view = ''; $('stage').replaceChildren(d); $('stage').scrollTop = prevTop; mark('');
   if (keepScroll) requestAnimationFrame(() => { $('stage').scrollTop = prevTop; });
 }
