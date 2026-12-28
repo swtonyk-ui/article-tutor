@@ -1304,7 +1304,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
     const allKo = {};
     for (let i = 1; i <= P.pages; i++) {
       try {
-        for (const [k, v] of Object.entries(JSON.parse(localStorage[`ko:${P.title}:${i}`] || '{}'))) if (v && String(v).trim()) allKo[k] = v;
+        for (const [k, v] of Object.entries(JSON.parse(localStorage[`ko:${P.title}:${i}`] || '{}'))) if (validKo(k, v)) allKo[k] = v;
       } catch {}
     }
     const inserted = new Set();
@@ -1314,7 +1314,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
       const imgUrl = cropCache.get(k);
       const cl = caps[k] || [];
       if (!imgUrl && !cl.length) return;
-      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => { const t = have[x] || allKo[x]; return t && !sameText(x, t) ? t : ''; }).filter(Boolean).join(' ') }));
+      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => { const t = have[x] || allKo[x]; return validKo(x, t) ? t : ''; }).filter(Boolean).join(' ') }));
       items.push({ type: 'fig', label: k.replace('fig', 'Fig ').replace('table', 'Table '), img: imgUrl, capSegs });
     };
     for (let n = 1; n <= P.pages; n++) {
@@ -1330,7 +1330,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
         const txt = T(p);
         if (!txt) continue;
         if (p.head) { items.push({ type: 'h3', text: txt }); continue; }
-        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: t && !sameText(x, t) ? t : '' }; });
+        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: validKo(x, t) ? t : '' }; });
         items.push({ type: 'para', cap: Boolean(p.cap || CAP.test(txt)), segs });
         for (const [k, [, prefix]] of here) {
           if (prefix && txt.startsWith(prefix)) pushAlias(k, have);
@@ -1497,7 +1497,7 @@ async function translateAllPages(say = status) {
     if (!d) continue;
     let have = {};
     try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
-    const need = sents(d).filter(x => !have[x]?.trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+    const need = sents(d).filter(x => needsKo(x, have));
     if (!need.length) continue;
     say(`${n} / ${P.pages}쪽 번역 중…`);
     await koPage(n);
@@ -2040,7 +2040,21 @@ const SENT = /(?<!\b(?:Figs?|al|vs|e\.g|i\.e|Dr|No|St|ca|approx|[A-Z]))(?<=[.?!]
 const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.length && a.at(-1).length + x.length < 220 && a.at(-1).length < 120 ? a[a.length - 1] += ' ' + x : a.push(x), a), []);
 const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head && !p.meta && !p.classList.contains('meta')).flatMap(p => chunks(p.textContent));
 const sameText = (a, b) => !b || a.toLowerCase().replace(/[^a-z0-9가-힣]/g, '') === b.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
-const KO_PROMPT = `아래 JSON 배열은 의학 논문 글 조각들이다. 순서대로 한 조각씩 자연스러운 한국어 논문 문장(합니다체가 아니라 '~이다' 체)으로 옮겨 같은 개수의 배열 ko로 돌려준다. 질환, 해부 구조, 영상 소견, 검사·수술 이름, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(예: hair, chew, swallow, frequent, girls, patients, composed)는 모두 한국어로 쓴다. 영어를 한글 발음으로 적지 않는다. 번역이므로 해설을 덧붙이지 않고, 원문의 뜻을 빼거나 더하지 않는다. 숫자, 기호, 참고문헌 번호는 그대로 둔다. 표 조각이나 저자 이름처럼 문장이 아닌 것은 그대로 옮겨 적는다.\n`;
+const hasKo = s => /[가-힣]/.test(s || '');
+const validKo = (en, ko) => Boolean(ko && hasKo(ko) && !sameText(en, ko));
+const needsKo = (x, have) => {
+  if (validKo(x, have[x])) return false;
+  if ((x.match(/[가-힣]/g) || []).length >= x.length * .2) return false;
+  if (!/[A-Za-z]{2,}/.test(x)) return false;
+  if (/^(?:[A-Z][\w'’.-]+(?:\s+[A-Z]\.?)?\s+[A-Z][\w'’.-]+(?:,\s*(?:MD|PhD|DO|MBBS|MSc|MPH|FACR|FRCR)\d*)?(?:\s*[•·,]\s*)?)+$/.test(x.trim())) return false;
+  return true;
+};
+const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순서대로 자연스러운 한국어 논문 문장('~이다' 체)으로 번역해 같은 길이의 배열 ko로 돌려준다.
+규칙:
+1. 모든 항목은 반드시 한글(조사·어미·동사)이 포함된 한국어로 번역한다. 영어로만 그대로 복사하거나 영어로 바꿔 쓰지 않는다.
+2. Figure/Table 캡션과 명사구 제목(예: "Figure 11. Necrotizing pancreatitis in a 61-year-old man.")도 반드시 자연스러운 한국어로 옮긴다(예: "Figure 11. 61세 남성의 necrotizing pancreatitis이다.").
+3. 질환명, 해부 구조, 영상 소견, 검사·수술명, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(in, shows, extending, arrow, white, straight, curved, man, woman, year-old, anterior, internal 등)는 모두 한국어로 쓴다.
+4. 영어를 한글 발음으로 적지 않고, 해설을 덧붙이지 않으며, 숫자·기호·참고문헌 번호는 유지한다. 오직 순수 저자 이름 목록만 그대로 둔다.\n`;
 function applyKo(d, have) {
   if (!d.isConnected || !Object.keys(have).length) return;
   const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
@@ -2048,10 +2062,10 @@ function applyKo(d, have) {
     if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta')) continue;
     const orig = p.dataset.orig || p.textContent;
     const cs = chunks(orig);
-    if (!cs.some(x => have[x] && !sameText(x, have[x]))) continue;
+    if (!cs.some(x => validKo(x, have[x]))) continue;
     if (p.querySelector('.ko') && cs.every((x, i) => {
       const k = p.querySelectorAll('.ko')[i]?.textContent || '';
-      const want = sameText(x, have[x]) ? '' : (have[x] || '');
+      const want = validKo(x, have[x]) ? have[x] : '';
       return k === want;
     })) continue;
     if (!p.dataset.orig) p.dataset.orig = orig;
@@ -2059,46 +2073,58 @@ function applyKo(d, have) {
     p.replaceChildren(...cs.flatMap((x, i) => {
       const en = el('span', 'en');
       if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
-      const ko = sameText(x, have[x]) ? '' : (have[x] || '');
+      const ko = validKo(x, have[x]) ? have[x] : '';
       return [en, el('span', 'ko', ko)];
     }));
   }
   if (top) st.scrollTop += top.getBoundingClientRect().top - was;
 }
-function koPage(n) {
-  const key = 'ko:' + P.title + ':' + n, have = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })(), d = pageView(n);
-  const need = d ? sents(d).filter(x => !String(have[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
-  if (!need.length || !hasPersonalKey()) return Promise.resolve(have);
-  if (!koWait.has(key)) koWait.set(key, (async () => {
-    for (let i = 0; i < need.length; i += 15) {
-      const part = need.slice(i, i + 15);
-      const g = await gemini(FAST, KO_PROMPT + JSON.stringify(part), OBJ({ ko: ARR(STR) }));
-      part.forEach((x, j) => { const v = String(g.ko?.[j] || '').trim(); if (v) have[x] = v; });
-      try { localStorage[key] = JSON.stringify(have); } catch {}
+async function translateChunks(need, have, key, onPart) {
+  const batches = [];
+  for (let i = 0; i < need.length; i += 12) batches.push(need.slice(i, i + 12));
+  const save = () => { try { localStorage[key] = JSON.stringify(have); } catch {} onPart?.(have); };
+  await Promise.all(batches.map(async part => {
+    const g = await gemini(FAST, KO_PROMPT + JSON.stringify(part), OBJ({ ko: ARR(STR) }));
+    const missed = [];
+    part.forEach((x, j) => {
+      const v = String(g.ko?.[j] || '').trim();
+      if (validKo(x, v)) have[x] = v;
+      else missed.push(x);
+    });
+    save();
+    if (missed.length) {
+      try {
+        const retryPrompt = KO_PROMPT + '주의: 아래 항목들은 앞서 영어로만 반환되었다. Figure/Table 캡션과 명사구도 예외 없이 반드시 한글이 포함된 한국어로 번역하라.\n';
+        const g2 = await gemini(FAST, retryPrompt + JSON.stringify(missed), OBJ({ ko: ARR(STR) }));
+        missed.forEach((x, j) => { const v = String(g2.ko?.[j] || '').trim(); if (validKo(x, v)) have[x] = v; });
+        save();
+      } catch {}
     }
-    return have;
-  })().finally(() => koWait.delete(key)));
+  }));
+  return have;
+}
+function koPage(n, onPart) {
+  const key = 'ko:' + P.title + ':' + n, have = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })(), d = pageView(n);
+  const need = d ? sents(d).filter(x => needsKo(x, have)) : [];  // 이미 한국어인 글은 옮기지 않는다
+  if (!need.length || !hasPersonalKey()) return Promise.resolve(have);
+  if (!koWait.has(key)) koWait.set(key, translateChunks(need, have, key, onPart).finally(() => koWait.delete(key)));
   return koWait.get(key);
 }
 function bilingual(d, n) {
   const me = P, key = 'ko:' + me.title + ':' + n, cached = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
-  const needsNet = hasPersonalKey() && sents(d).some(x => !String(cached[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  const needsNet = hasPersonalKey() && sents(d).some(x => needsKo(x, cached));
   if (Object.keys(cached).length) applyKo(d, cached);
   if (needsNet && !live && !guiding) status(`${n}쪽 한글 번역 중…`);
-  koPage(n).then(have => { applyKo(d, have); if (needsNet && P === me && !live && !guiding && $('status').textContent === `${n}쪽 한글 번역 중…`) status(''); }, e => { if (!d.isConnected) return; if (P === me && !live && !guiding) status(''); const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).catch(() => {});
+  koPage(n, h => { if (P === me) applyKo(d, h); }).then(have => { applyKo(d, have); if (needsNet && P === me && !live && !guiding && $('status').textContent === `${n}쪽 한글 번역 중…`) status(''); }, e => { if (!d.isConnected) return; if (P === me && !live && !guiding) status(''); const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).catch(() => {});
 }
 function bilingualBox(d, pages = []) {
   const have = {};
   for (const pg of pages) try { Object.assign(have, JSON.parse(localStorage['ko:' + P.title + ':' + pg] || '{}')); } catch {}
-  const need = sents(d).filter(x => !String(have[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  const need = sents(d).filter(x => needsKo(x, have));
   if (!need.length || !hasKey()) { applyKo(d, have); return; }
   const key = 'ko:' + P.title + ':' + (pages[0] || 1);
-  gemini(FAST, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) })).then(g => {
-    const saved = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
-    need.forEach((x, i) => { const v = String(g.ko?.[i] || '').trim(); if (v) have[x] = saved[x] = v; });
-    try { localStorage[key] = JSON.stringify(saved); } catch {}
-    applyKo(d, have);
-  }).catch(() => { applyKo(d, have); });
+  const saved = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
+  translateChunks(need, Object.assign(saved, have), key, h => applyKo(d, h)).then(h => applyKo(d, h)).catch(() => { applyKo(d, have); });
 }
 function textLayer(sheet, lines) {
   const spans = lines.map(([x, y, x2, y2, t]) => { const s = el('span', 0, t); s.style.cssText = `left:${x * 100}%;top:${y * 100}%;font-size:${(y2 - y) * 100}cqw`; s.w = x2 - x; s.h = y2 - y; sheet.append(s); return s; });
