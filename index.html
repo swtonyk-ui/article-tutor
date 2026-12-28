@@ -1835,26 +1835,27 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
     let tx0 = x0, tx1 = x1, end = blk.at(-1)[3], inNote = false;
     const noteLines = [], near = rows.filter(l => l[1] >= end - .005 && l[1] <= end + .12 && l[1] < .93);
     const hasWideCols = near.some(a => a[2] > .55 && near.some(b => b !== a && Math.abs(b[1] - a[1]) < .012 && Math.abs(b[0] - a[0]) > .12 && (a[2] < b[0] || b[2] < a[0])));
-    if (cap[0] < .35 && hasWideCols) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
+    if (cap[0] < .45 && hasWideCols) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
     else for (const l of near) if (l[0] < tx1 + .12 && l[2] > tx0 - .05) { tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012); }
     const tOver = l => l[0] < tx1 && l[2] > tx0;
     const isWideProse = r => (r[2] - r[0]) >= .34 && r[4].trim().length >= 40;
+    let tableLeft = cap[0], seenRows = 0;
     for (const l of rows) {
       if (l[1] <= cap[1] - .005 || l[1] >= .93 || !tOver(l)) continue;
       if (l[1] > blk.at(-1)[3] + .015 && FIGLINE.test(l[4])) break;
       const gap = l[1] - end, isNoteStart = /^\s*(Note|Notes|Source|Adapted|[*†‡§‖])/i.test(l[4]);
       if (inNote) {
-        if (gap > .018 || l[0] < cap[0] - .035) break;
+        if (gap > .018 || l[0] < tableLeft - .035) break;
       } else {
         if (gap > .055) break;
         if (isNoteStart) inNote = true;
-        else if (gap > .020) {
-          if (l[0] < cap[0] - .035) break;
+        else if (gap > .024) {
           const sibs = rows.filter(o => o !== l && tOver(o) && Math.abs(o[1] - l[1]) < .012 && Math.abs(o[0] - l[0]) > .08);
-          if (isWideProse(l) && sibs.some(isWideProse)) break;
+          if (isWideProse(l) && (l[0] < tableLeft - .035 || sibs.some(isWideProse))) break;
           if (!sibs.length && (l[4].trim().length >= 44 || /^(introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()))) break;
         }
       }
+      if (!inNote && seenRows < 6 && l[1] > blk.at(-1)[3] - .002) { tableLeft = Math.min(tableLeft, l[0]); seenRows++; }
       if (inNote) noteLines.push(l[4].trim());
       end = Math.max(end, l[3]); tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012);
     }
@@ -1955,16 +1956,23 @@ function cropped(page, L, k, y, letter, pgNum) {
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For personal use only.*|This article is available.*)$/i;
-const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
+const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|CME\s+FEATURE\b|LEARNING\s+OBJECTIVES?\b|FOR\s+TEST\s+\d+\b|After\s+reading\s+this\b|See\s+accompanying\s+test\b|For this journal-based\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|\/[a-z0-9._/-]+$|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
 const BACK_HEAD = /^\s*(?:references|bibliography|author\s+affiliations?|affiliations?|disclosures?(?:\s+of\s+conflicts?\s+of\s+interest)?|conflicts?\s+of\s+interest|funding|acknowledgments?|acknowledgements?|grant\s+support|author\s+contributions?|correspondence)\s*:?$/i;
 const BODY_HEAD = /^\s*(?:abstract|introduction|background|methods?|materials?\s+and\s+methods?|results?|discussion|conclusions?)\s*:?$/i;
 const AFFIL_LINE = /^\d{1,2}\s+.*?\b(?:Hospital|University|Institute|Medical\s+Cent(?:er|re)|Health\s+Science|College\s+of\s+Medicine|Clinic|Cancer\s+Cent(?:er|re)|School\s+of\s+Medicine|Research\s+Cent(?:er|re)|Department\s+of|Division\s+of|Faculty\s+of)\b/i;
 const REF_LINE = /^\d{1,3}\.\s+[A-Z][\w'’-]+\s+[A-Z]{1,3}\b.*?\b(?:19|20)\d\d\s*[;:]/;
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
-// pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
+// pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 단·같은 줄의 인접 조각만 잇는다(옆 단·사이드바·표 칸 사이는 건너뛰지 않음).
 function joined(lines) {
   const L = []; let cur = null;
-  for (const [x, y, x2, y2, t] of lines) { if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01) { if (x - cur[2] > (y2 - y) * .15 && !/\s$/.test(cur[4]) && !/^\s/.test(t)) cur[4] += ' '; cur[2] = x2; cur[4] += t; } else L.push(cur = [x, y, x2, y2, t]); if (/\n$/.test(t)) cur = null; }
+  for (const [x, y, x2, y2, t] of lines) {
+    const maxGap = Math.max((y2 - y) * 2.2, .022);
+    if (cur && Math.abs(cur[1] - y) < .003 && x >= cur[2] - .01 && x - cur[2] < maxGap) {
+      if (x - cur[2] > (y2 - y) * .15 && !/\s$/.test(cur[4]) && !/^\s/.test(t)) cur[4] += ' ';
+      cur[2] = x2; cur[4] += t;
+    } else L.push(cur = [x, y, x2, y2, t]);
+    if (/\n$/.test(t)) cur = null;
+  }
   return L;
 }
 const glue = (a, b) => /\u00ad\s*$/.test(a) ? a.replace(/\u00ad\s*$/, '') + b : /[a-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : a + ' ' + b, T = p => p.textContent.trim();
@@ -2094,20 +2102,33 @@ const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.leng
 const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head && !p.meta && !p.classList.contains('meta')).flatMap(p => chunks(p.textContent));
 const sameText = (a, b) => !b || a.toLowerCase().replace(/[^a-z0-9가-힣]/g, '') === b.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
 const hasKo = s => /[가-힣]/.test(s || '');
-const validKo = (en, ko) => Boolean(ko && hasKo(ko) && !sameText(en, ko));
+const validKo = (en, ko) => {
+  if (!ko || sameText(en, ko)) return false;
+  const koChars = (ko.match(/[가-힣]/g) || []).length;
+  if (!koChars) return false;
+  // "English ... 이다." 처럼 영어 원문 끝에 어미만 슬쩍 붙인 가짜 번역 차단
+  const stripped = ko.replace(/\s*(?:이다|입니다|한다|된다|임|함|됨)[.!?]*$/, '').trim();
+  if (sameText(en, stripped)) return false;
+  const origEn = (en.match(/[A-Za-z]/g) || []).length;
+  const koEn = (ko.match(/[A-Za-z]/g) || []).length;
+  if (origEn >= 24 && koChars < 5 && koEn >= origEn * .72) return false;
+  return true;
+};
 const needsKo = (x, have) => {
   if (validKo(x, have[x])) return false;
   if ((x.match(/[가-힣]/g) || []).length >= x.length * .2) return false;
   if (!/[A-Za-z]{2,}/.test(x)) return false;
+  if (/^(?:\/[\w./-]+|https?:\/\/\S+|www\.\S+)$/i.test(x.trim())) return false;
   if (/^(?:[A-Z][\w'’.-]+(?:\s+[A-Z]\.?)?\s+[A-Z][\w'’.-]+(?:,\s*(?:MD|PhD|DO|MBBS|MSc|MPH|FACR|FRCR)\d*)?(?:\s*[•·,]\s*)?)+$/.test(x.trim())) return false;
   return true;
 };
-const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순서대로 자연스러운 한국어 논문 문장('~이다' 체)으로 번역해 같은 길이의 배열 ko로 돌려준다.
+const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순서대로 자연스러운 한국어 논문 표현으로 번역해 같은 길이의 배열 ko로 돌려준다.
 규칙:
-1. 모든 항목은 반드시 한글(조사·어미·동사)이 포함된 한국어로 번역한다. 영어로만 그대로 복사하거나 영어로 바꿔 쓰지 않는다.
-2. Figure/Table 캡션과 명사구 제목(예: "Figure 11. Necrotizing pancreatitis in a 61-year-old man.")도 반드시 자연스러운 한국어로 옮긴다(예: "Figure 11. 61세 남성의 necrotizing pancreatitis이다.").
-3. 질환명, 해부 구조, 영상 소견, 검사·수술명, 통계 용어 같은 전문 의학 용어만 영어로 두고, 그 밖의 일반 단어(in, shows, extending, arrow, white, straight, curved, man, woman, year-old, anterior, internal 등)는 모두 한국어로 쓴다.
-4. 영어를 한글 발음으로 적지 않고, 해설을 덧붙이지 않으며, 숫자·기호·참고문헌 번호는 유지한다. 오직 순수 저자 이름 목록만 그대로 둔다.\n`;
+1. 문장은 '~이다' 체로, 표 항목·명사구·제목은 억지로 '~이다'를 붙이지 말고 자연스러운 한국어 명사구로 번역한다.
+2. 절대 영어 원문을 그대로 복사하거나 영어 끝에 '이다.'만 붙여 반환하지 않는다(예: "Iatrogenic injury (complication of surgery)이다." 금지 → "수술 합병증에 의한 의인성 손상(iatrogenic injury)").
+3. Figure/Table 캡션과 명사구 제목도 반드시 자연스러운 한국어로 번역한다.
+4. 꼭 필요한 핵심 의학 용어만 영어로 남기거나 괄호로 병기하고, 수식어·동사·전치사·일반 의학 표현(injury, complication, surgery, therapy, ruptured, condition, lesion, extending, shows, arrow, white, anterior 등)은 모두 한국어로 번역한다.
+5. 해설을 덧붙이지 않으며 숫자·기호·참고문헌 번호는 유지한다. 오직 순수 저자 이름 목록만 그대로 둔다.\n`;
 function applyKo(d, have) {
   if (!d.isConnected || !Object.keys(have).length) return;
   const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
