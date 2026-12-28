@@ -80,7 +80,7 @@ body.empty #add{margin-left:auto}
 #back{position:fixed;top:calc(env(safe-area-inset-top) + 158px);right:12px;margin:0;width:40px;height:40px;min-height:0;background:#fff;box-shadow:0 2px 10px #0003}
 aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;border-top:1px solid #d8d8d4;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0002;padding-bottom:env(safe-area-inset-bottom);max-height:calc(100dvh - 60px)}
 #grip{display:block;width:100%;border:0;background:none;min-height:0;padding:9px 0 3px}#grip span{display:block;width:44px;height:5px;border-radius:3px;background:#bbb;margin:auto}
-#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column;overflow:hidden}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}#log .photo img{max-height:26vh!important;width:auto!important}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;left:6px;right:auto}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
+#log,#found{display:none}body.open aside{height:60dvh;display:flex;flex-direction:column;overflow:hidden}body.open #log{display:block;flex:1;min-height:0;padding:6px 14px}#log .photo img{max-height:26vh!important;width:auto!important}.crop{display:block;width:100%;height:auto;cursor:zoom-in}.crop+.ask{top:6px;right:6px;left:auto;min-height:28px;padding:2px 9px;font-size:12.5px;background:rgba(255,255,255,.9)}.capt{font-size:15px;line-height:1.55;margin:8px 2px 12px}body.open #found{display:block}body.open #stage{padding-bottom:62dvh}
 #status{padding:4px 14px;border:0;font-size:13px;color:#555}form{border-top:0;padding:6px 10px 8px}#now.on{display:block;background:#111;color:#fff}
 #big img{max-width:100vw;max-height:100dvh}}
 </style>
@@ -944,7 +944,7 @@ function workerForm(onChanged) {
     outside('Cloudflare Workers ↗', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/deploy-to-workers'),
   );
   if (localStorage.getItem('image_proxy_url')) actions.append(button('연결 해제', () => { localStorage.removeItem('image_proxy_url'); if (localStorage.aiProvider === 'worker') localStorage.removeItem('aiProvider'); onChanged?.(); }));
-  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 무료 서버는 샘플 논문 체험 전용입니다. 내 논문은 보안상 운영자 서버를 전혀 거치지 않으며, 직접 띄운 본인 Worker를 쓰고 싶을 때만 주소를 입력하세요.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
+  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 무료 서버는 샘플 체험 AI와 고화질 의학 사진 검색(영어 검색어만 전송)을 담당합니다. 내 논문의 AI 해설·번역은 항상 본인 API 키로 직통 처리됩니다.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
   return box;
 }
 let lastAiTab = '';
@@ -966,7 +966,7 @@ function apiKeyCard(onChanged) {
   const syncBadge = () => {
     const act = activeProvider();
     badge.textContent = !SOLO ? '맥 서버 연결'
-      : !hasPersonalKey() ? (imageProxy() ? '샘플 체험 무료 · 내 논문 키 필요' : '연결 필요')
+      : !hasPersonalKey() ? (imageProxy() ? '샘플·사진 무료 · 내 논문 키 필요' : '연결 필요')
       : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
     badge.className = 'badge' + (hasPersonalKey() ? ' ok' : '');
     for (const t of AI_TABS) {
@@ -1175,6 +1175,33 @@ async function setup(keepScroll = false) {
     btns.append(button('기록 보기', () => showNotes()), button('파일로 저장', () => download(memoryOf(P.title), P.title + ' 기록.json')), button('불러오기', () => f.click()));
     recCard.append(el('h2', 0, '기록'), el('p', 'kind', `이 ${modeWord()}에서 받은 설명·답변·수정안 ${n}개와 한글 번역이 이 기기에 저장되어 있습니다.`), btns, f, said);
     d.append(recCard);
+
+    const outCard = el('section', 'card'), outNote = el('p', 'kind'), outBtns = el('div', 'row');
+    outNote.setAttribute('role', 'status');
+    const koCount = P.pages ? Array.from({ length: P.pages }, (_, i) => { try { return Object.keys(JSON.parse(localStorage[`ko:${P.title}:${i + 1}`] || '{}')).length > 0; } catch { return false; } }).filter(Boolean).length : 0;
+    const outDesc = P.pages
+      ? `현재 번역된 쪽: ${koCount} / ${P.pages}쪽. 원문·한글 해석본과 저장된 기록을 인쇄하거나 Word(.doc) 파일로 저장할 수 있습니다.`
+      : '원문·한글 해석본과 저장된 기록을 인쇄하거나 Word(.doc) 파일로 저장할 수 있습니다.';
+    outBtns.append(
+      button('인쇄 / PDF 저장', () => printTranslated(outNote)),
+      button('Word(.doc) 저장', () => exportWordDoc(outNote)),
+    );
+    if (P.pages && !P.sample && koCount < P.pages && hasPersonalKey()) {
+      const trAll = button(`전체 쪽 번역 (${koCount}/${P.pages})`, async () => {
+        trAll.disabled = true;
+        try {
+          await translateAllPages(m => { outNote.textContent = m; });
+          setup(true);
+        } catch (e) { outNote.textContent = '번역 중 멈춤: ' + e.message; trAll.disabled = false; }
+      });
+      outBtns.append(trAll);
+    }
+    if (P.pages && !P.sample) {
+      const reBtn = button('그림·표·단락 다시 분석', () => reanalyzePaper(outNote));
+      outBtns.append(reBtn);
+    }
+    outCard.append(el('h2', 0, '해석본 인쇄 · 내보내기 · 재분석'), el('p', 'kind', outDesc), outBtns, outNote);
+    d.append(outCard);
   }
   if (SOLO) {
     const papers = await store('getAllKeys');
@@ -1190,6 +1217,140 @@ async function setup(keepScroll = false) {
   view = ''; $('stage').replaceChildren(d); $('stage').scrollTop = prevTop; mark('');
   if (keepScroll) requestAnimationFrame(() => { $('stage').scrollTop = prevTop; });
 }
+const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function buildExportHtml(forWord = false) {
+  const title = P.title || 'Article Tutor';
+  const parts = [`<h1>${escHtml(title)}</h1>`];
+  if (P.intro?.length) {
+    parts.push('<h2>개요</h2>');
+    for (const sec of P.intro) {
+      if (sec.title) parts.push(`<h3>${escHtml(sec.title)}</h3>`);
+      for (const line of (sec.body || [])) parts.push(`<p class="ko-only">${escHtml(line)}</p>`);
+      for (const t of (sec.terms || [])) parts.push(`<div class="term"><b>${escHtml(t.name)}</b><div>${escHtml(t.note)}</div></div>`);
+    }
+  }
+  if (P.pages) {
+    const { caps } = places();
+    for (let n = 1; n <= P.pages; n++) {
+      const d = pageText(n);
+      if (!d) continue;
+      takeCaps(d);
+      let have = {};
+      try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
+      parts.push(`<h2>${P.lecture ? `슬라이드 ${n}` : `${n}쪽`}</h2>`);
+      for (const p of d.children) {
+        if (p.tagName !== 'P' || p.meta || p.classList.contains('meta')) continue;
+        const txt = T(p);
+        if (!txt) continue;
+        if (p.head) { parts.push(`<h3>${escHtml(txt)}</h3>`); continue; }
+        const isCap = p.cap || CAP.test(txt);
+        const cls = isCap ? 'para cap' : 'para';
+        const segs = chunks(txt).map(x => {
+          const ko = have[x];
+          return `<div class="en">${escHtml(x)}</div>` + (ko && !sameText(x, ko) ? `<div class="ko">${escHtml(ko)}</div>` : '');
+        }).join('');
+        parts.push(`<div class="${cls}">${segs}</div>`);
+      }
+      for (const [k, [pg]] of Object.entries(P.alias || {})) {
+        if (pg !== 'p' + n) continue;
+        const cl = caps[k] || [];
+        if (cl.length) {
+          const label = k.replace('fig', 'Fig ').replace('table', 'Table ');
+          const segs = cl.map(c => {
+            const ko = chunks(c).map(x => have[x] && !sameText(x, have[x]) ? have[x] : '').filter(Boolean).join(' ');
+            return `<div class="en"><b>[${escHtml(label)}]</b> ${escHtml(c)}</div>` + (ko ? `<div class="ko">${escHtml(ko)}</div>` : '');
+          }).join('');
+          parts.push(`<div class="para cap">${segs}</div>`);
+        }
+      }
+    }
+  } else {
+    for (const b of (P.blocks || [])) {
+      if (b.h) parts.push(`<h2>${escHtml(b.h)}</h2>`);
+      if (b.s?.length) {
+        const segs = b.s.map(x => `<div class="en">${escHtml(x.en)}</div>` + (x.ko ? `<div class="ko">${escHtml(x.ko)}</div>` : '')).join('');
+        parts.push(`<div class="para">${segs}</div>`);
+      }
+    }
+  }
+  const ns = notesOf(P.title);
+  if (ns.length) {
+    parts.push('<h2>저장된 설명 · 질문 기록</h2>');
+    for (const n of ns) {
+      parts.push(`<div class="note">` + (n.q ? `<div class="nq">${escHtml(n.q)}</div>` : '') + `<div class="na">${escHtml(n.a).replace(/\n/g, '<br>')}</div></div>`);
+    }
+  }
+  const nsAttr = forWord ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"' : '';
+  return `<!doctype html><html lang="ko"${nsAttr}><head><meta charset="utf-8"><title>${escHtml(title)} — 해석본</title><style>
+@page{size:A4;margin:18mm 16mm}
+body{font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:10.5pt;line-height:1.6;color:#111;max-width:740px;margin:0 auto;padding:16px}
+h1{font-size:17pt;margin:0 0 12pt;border-bottom:1.5pt solid #222;padding-bottom:6pt}
+h2{font-size:13pt;margin:16pt 0 7pt;color:#111;border-bottom:.5pt solid #ccc;padding-bottom:3pt;page-break-after:avoid}
+h3{font-size:11pt;margin:11pt 0 4pt;color:#222;page-break-after:avoid}
+.para{margin:0 0 9pt;page-break-inside:avoid}
+.en{color:#111;margin-bottom:2pt}
+.ko{color:#3a4a3f;background:#f6f8f6;padding:3pt 7pt;border-left:2pt solid #5c8a6b;margin:2pt 0 5pt;font-size:10pt}
+.ko-only{margin:0 0 6pt;color:#222}
+.cap{background:#f3f7f4;padding:6pt 9pt;border-left:2.5pt solid #4a7c59}
+.term,.note{border:1px solid #ddd;padding:6pt 9pt;margin:0 0 7pt;page-break-inside:avoid}
+.nq{font-weight:700;color:#444;margin-bottom:3pt;font-size:9.5pt}
+.na{color:#111;font-size:10pt}
+@media print{body{padding:0;max-width:none}}
+</style></head><body>${parts.join('\n')}</body></html>`;
+}
+function printTranslated(noteEl) {
+  if (!P) return;
+  const html = buildExportHtml(false);
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.append(f);
+  const doc = f.contentDocument;
+  doc.open(); doc.write(html); doc.close();
+  if (noteEl) noteEl.textContent = '인쇄 창을 열었습니다. 대상 프린터에서 "PDF로 저장"을 고르면 PDF로 저장됩니다.';
+  setTimeout(() => {
+    try { f.contentWindow.focus(); f.contentWindow.print(); }
+    catch { if (noteEl) noteEl.textContent = '인쇄 창을 열지 못했습니다. Word(.doc) 저장을 이용해 주세요.'; }
+    setTimeout(() => f.remove(), 60000);
+  }, 200);
+}
+function exportWordDoc(noteEl) {
+  if (!P) return;
+  const html = buildExportHtml(true);
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' }));
+  a.download = (P.title || 'article').replace(/[\\/:*?"<>|]/g, '_') + '_해석본.doc';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+  if (noteEl) noteEl.textContent = 'Word(.doc) 해석본을 저장했습니다. Word·한글·Pages에서 바로 열어 인쇄할 수 있습니다.';
+}
+async function translateAllPages(say = status) {
+  if (!P?.pages) return;
+  for (let n = 1; n <= P.pages; n++) {
+    const d = pageText(n);
+    if (!d) continue;
+    let have = {};
+    try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
+    const need = sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+    if (!need.length) continue;
+    say(`${n} / ${P.pages}쪽 번역 중…`);
+    await koPage(n);
+  }
+  say('전체 쪽 번역을 마쳤습니다!');
+}
+async function reanalyzePaper(noteEl) {
+  if (!P?.pages) return;
+  if (noteEl) noteEl.textContent = '그림·표 위치와 단락을 다시 분석하는 중…';
+  if (!P.box && P.lines?.length) {
+    P.alias = extractAliases(P.lines);
+    P.aliasV = 2;
+  }
+  placed.delete(P);
+  if (SOLO) await store('put', P, P.title).catch(() => {});
+  drawTabs();
+  setHome(null);
+  show(P.intro ? 'intro' : 'p1', 0, true);
+  if (hasPersonalKey()) guide(P.title, true);
+}
 async function exportPaper() {
   const imgs = {}, files = P.pages ? Array.from({ length: P.pages }, (_, i) => `p${i + 1}.jpg`) : Object.values(P.figs).map(f => f.img).concat([...P.intro, ...P.blocks.map(b => b.easy || {})].flatMap(o => (o.terms || []).flatMap(t => (t.imgs || []).map(x => x.file))));
   for (const f of files) { const b = await (await fetch(base + f)).blob(); imgs[f] = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
@@ -1197,7 +1358,68 @@ async function exportPaper() {
   status('다운로드 폴더에 저장했습니다. 다른 기기로 보내 "논문 올리기"에서 여세요.');
 }
 // 스캔본처럼 글자가 없는 쪽: Gemini가 쪽 사진에서 글줄과 그 위치를 읽는다. server.py의 ocr()와 같은 요청.
-const FIGLINE = /^\s*([Ff][Ii][Gg](?:[Uu][Rr][Ee]|\.)?|[Tt][Aa][Bb][Ll][Ee])\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(]|\s\d)/;
+const FIGLINE = /^\s*(Fig(?:ure)?\.?|FIG(?:URE)?\.?|Table|TABLE)\s*(\d+)\b/;
+// PDF 각 쪽의 줄 위치와 문맥을 점수화해 진짜 그림·표 설명글만 뽑는다(본문 끝 "Table 1."이나 인라인 "Figure 3 shows" 오인 방지).
+function extractAliases(pagesLines) {
+  const best = {};
+  for (let p = 0; p < (pagesLines || []).length; p++) {
+    const L = joined(pagesLines[p] || []);
+    const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/\s+/g, ' ').trim()]).filter(l => l[4]);
+    for (let i = 0; i < rows.length; i++) {
+      const l = rows[i], txt = l[4];
+      if (l[1] < .055 || l[1] > .945) continue;
+      const g = /^(?:(Fig(?:ure)?\.?|FIG(?:URE)?\.?)|(Table|TABLE))\s*(\d+)\b(.*)$/.exec(txt);
+      if (!g) continue;
+      const isTable = Boolean(g[2]), num = +g[3], rest = g[4];
+      if (!num || num > 99) continue;
+      // 괄호 끝(Table 1).), 복수 범위(Figs 1-4 / Table 1 and 2)는 본문 인용
+      if (/^\s*\)/.test(rest) || /^\s*(?:,|and|&|–|-|to)\s*\d+/i.test(rest)) continue;
+      const punct = /^\s*(?:[A-Ha-h](?:\s*[,–-]\s*[A-Ha-h])*\s*)?[.:|—–-]/.exec(rest);
+      const after = (punct ? rest.slice(punct[0].length) : rest).trim();
+      // 구두점 없이 소문자 동사/단어가 바로 이어지면 본문 문장(Figure 3 shows..., Table 1 summarizes...)
+      if (!punct && /^[a-z]/.test(after)) continue;
+      // 같은 단 바로 위 줄이 마침표 없이 끝났으면 본문 문장이 줄바꿈된 꼬리(...shown in\nTable 1.)
+      const prev = rows.filter(o => o !== l && o[3] <= l[1] + .004 && l[1] - o[3] < .018 && Math.abs(o[0] - l[0]) < .035 && o[4].length >= 20).sort((a, b) => b[1] - a[1])[0];
+      if (prev && !/[.?!:]["'”’)\]]*$/.test(prev[4])) continue;
+      // 같은 단 바로 아래 줄
+      const next = rows.filter(o => o !== l && o[1] > l[1] + .002 && o[1] - l[3] < .024 && o[0] < l[2] + .18 && o[2] > l[0] - .05).sort((a, b) => a[1] - b[1])[0];
+      // "Table 1." 처럼 뒤에 제목이 전혀 없는데 바로 아래 줄이 들여쓰기된 본문 문단이면 100% 줄바꿈 끝 인용
+      if (!after && next && next[0] > l[0] + .008) continue;
+
+      let score = 0;
+      if (punct && after.length >= 4) score += 35;
+      else if (!punct && after.length >= 4 && /^[A-Z]/.test(after)) score += 20;
+      else if (!after) score -= 10;
+
+      if (isTable) {
+        const below = rows.filter(o => o[1] > l[3] && o[1] <= l[3] + .18 && o[1] < .93);
+        const multiRowY = new Set();
+        for (const a of below) {
+          if (below.some(b => b !== a && Math.abs(b[1] - a[1]) < .01 && Math.abs(b[0] - a[0]) > .12 && (a[2] < b[0] || b[2] < a[0]))) multiRowY.add(Math.round(a[1] * 80));
+        }
+        if (multiRowY.size >= 2) score += 40;
+        else if (multiRowY.size === 1) score += 15;
+        else if (!after) score -= 45;
+        else score -= 15;
+      } else {
+        const overX = o => o[0] < Math.max(l[2], l[0] + .25) && o[2] > l[0] - .02;
+        const above = rows.filter(o => o !== l && o[3] < l[1] - .002 && overX(o) && o[4].length >= 15).sort((a, b) => b[3] - a[3])[0];
+        const gapAbove = above ? l[1] - above[3] : l[1];
+        const sideCap = (l[2] - l[0]) < .36;
+        if (gapAbove > .05 || l[1] < .22 || sideCap) score += 30;
+        else if (gapAbove < .018 && next && (next[1] - l[3]) < .016) score -= 25;
+      }
+
+      if (score <= 0) continue;
+      const k = (isTable ? 'table' : 'fig') + num;
+      if (!best[k] || score > best[k].score) best[k] = { score, val: [`p${p + 1}`, l[1]] };
+    }
+  }
+  const out = {};
+  const ord = k => (k[0] === 't' ? 1e3 : 0) + parseInt(k.replace(/\D/g, ''), 10);
+  for (const k of Object.keys(best).sort((a, b) => ord(a) - ord(b))) out[k] = best[k].val;
+  return out;
+}
 const isSlideHeader = t => /^\s*SLIDE\s+\d+\b/i.test(t);
 const detectLecture = pages => { const top = pages.slice(0, 3).map(L => joined(L).some(l => l[1] < .08 && isSlideHeader(l[4]))); return top.length > 0 && top.filter(Boolean).length >= Math.min(2, top.length); };  // 앞 세 쪽 중 둘 이상
 const OCR = '이 PDF 쪽 사진의 글자를 줄마다 원문 그대로 옮긴다. 번역하거나 고치지 않는다. 읽는 순서대로: 단이 나뉘어 있으면 왼쪽 단을 위에서 아래로 다 읽은 뒤 다음 단. box_2d는 그 줄을 감싸는 [ymin, xmin, ymax, xmax]이고 쪽 전체가 0~1000이다. 그림 속 화살표 표시나 A, B 같은 글자와 쪽 가장자리에 세로로 쓰인 글(다운로드 안내 등)은 빼고, 제목, 본문, 그림과 표의 설명글, 표 칸의 글자, 쪽 머리글과 쪽 번호는 넣는다.';
@@ -1212,25 +1434,25 @@ async function ocrPage(img, again = true) {
 // server.py의 convert와 같은 결과를 만든다.
 async function readPdf(file, say) {
   const lib = await import('./pdfjs/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href;
-  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, n = doc.numPages, imgs = {}, alias = {}, lines = [], texts = [], scans = [];
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, n = doc.numPages, imgs = {}, lines = [], texts = [], scans = [];
   for (let i = 1; i <= n; i++) {
     say(`${file.name} 읽는 중… ${i}/${n}쪽`);
     const page = await doc.getPage(i), v = page.getViewport({ scale: 1240 / page.getViewport({ scale: 1 }).width }), c = el('canvas'); c.width = v.width; c.height = v.height;
     await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; imgs[`p${i}.jpg`] = c.toDataURL('image/jpeg', .85); c.width = 0;
-    const L = []; let text = '', line = '', top = 0;
+    const L = []; let text = '';
     for (const t of (await page.getTextContent()).items) {
       const m = lib.Util.transform(v.transform, t.transform), h = Math.hypot(m[2], m[3]), y = (m[5] - h) / v.height;
-      if (!line) top = y;
       if (t.str.trim() && Math.abs(m[1]) < .01) L.push([m[4] / v.width, y, (m[4] + t.width * v.scale) / v.width, y + h * 1.15 / v.height, t.str + (t.hasEOL ? '\n' : '')]);
-      text += t.str; line += t.str;
-      if (t.hasEOL) { const g = /^\s*([Ff][Ii][Gg](?:[Uu][Rr][Ee]|\.)?|[Tt][Aa][Bb][Ll][Ee])\s*(\d+)\s*(?:[.:|—–-]|$|[A-Z(]|\s\d)/.exec(line); if (g) alias[(/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]] ??= [`p${i}`, top]; text += '\n'; line = ''; }
+      text += t.str;
+      if (t.hasEOL) text += '\n';
     }
-    if (text.trim().length < 100 && !/^\s*SLIDE\s+\d+/.test(text)) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; for (const l of r.lines) { const g = FIGLINE.exec(l[4]); if (g) { const k = (/^t/i.test(g[1]) ? 'table' : 'fig') + g[2]; if (!alias[k] || +alias[k][0].slice(1) > at + 1) alias[k] = [`p${at + 1}`, l[1]]; } } }); }  // 먼저 끝난 쪽이 아니라 앞 쪽의 설명글
+    if (text.trim().length < 100 && !/^\s*SLIDE\s+\d+/.test(text)) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; }); }
     lines.push(L); texts.push(text);
   }
   if (scans.length && !hasKey()) throw Error('스캔본 PDF는 설정에서 API 키를 먼저 연결해야 글자를 읽을 수 있습니다.');
   for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${Math.min(k + 4, scans.length)}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
-  return finish(file.name.replace(/\.pdf$/i, ''), n, alias, lines, imgs, texts);
+  const alias = extractAliases(lines);
+  return { ...finish(file.name.replace(/\.pdf$/i, ''), n, alias, lines, imgs, texts), aliasV: 2 };
 }
 function finish(title, n, alias, lines, imgs, texts) {
   const num = k => (k[0] === 't' ? 1e3 : 0) + parseInt(k.replace(/\D/g, ''));
@@ -1386,7 +1608,7 @@ async function commons(query) {
   return { images };
 }
 async function findImages(query) {
-  const proxy = activeWorkerProxy();
+  const proxy = imageProxy();
   if (proxy) {
     try {
       const r = await fetch(proxy + '/search?' + new URLSearchParams({ q: query }));
@@ -1406,12 +1628,13 @@ const captionLine = (L, k, y) => L.find(l => Math.abs(l[1] - y) < .01 && RegExp(
 // ponytail: 글줄 위치로 어림한다. 단을 넘는 그림이나 표 속 큰 빈칸은 잘릴 수 있다.
 function figBox(L, k, y) {  // L은 joined()로 이은 글줄
   const cap = captionLine(L, k, y) || [.05, y, .95, y + .02], rows = L.filter(l => l[4].trim().length > 1).sort((a, b) => a[1] - b[1]), blk = [cap];
-  for (const l of rows) if (l[1] > blk.at(-1)[1] && l[1] - blk.at(-1)[3] < .012 && Math.abs(l[0] - cap[0]) < .03) blk.push(l);
+  for (const l of rows) if (l[1] > blk.at(-1)[1] && l[1] - blk.at(-1)[3] < .012 && Math.abs(l[0] - cap[0]) < .02) blk.push(l);
   const x0 = cap[0] - .012, x1 = Math.max(...blk.map(l => l[2])) + .012, over = l => l[0] < x1 && l[2] > x0;
   if (/^table/.test(k)) {
     let tx0 = x0, tx1 = x1, end = blk.at(-1)[3], inNote = false;
     const noteLines = [], near = rows.filter(l => l[1] >= end - .005 && l[1] <= end + .12 && l[1] < .93);
-    if (cap[0] < .35 && near.some(l => l[2] > .55)) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
+    const hasWideCols = near.some(a => a[2] > .55 && near.some(b => b !== a && Math.abs(b[1] - a[1]) < .012 && Math.abs(b[0] - a[0]) > .12 && (a[2] < b[0] || b[2] < a[0])));
+    if (cap[0] < .35 && hasWideCols) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
     else for (const l of near) if (l[0] < tx1 + .12 && l[2] > tx0 - .05) { tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012); }
     const tOver = l => l[0] < tx1 && l[2] > tx0;
     for (const l of rows) {
@@ -1451,8 +1674,8 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
   const below = rows.filter(l => over(l) && l[1] > end && isProse(l)).map(l => l[1]);  // 설명글이 그림 위에 있을 때 쓸 자리
   return Object.assign([x0, above.length ? Math.max(...above) + .004 : .04, x1, cap[1] - .004], { words, cap: [x0, cap[1] - .004, x1, end + .004], under: [x0, end + .004, x1, below.length ? Math.min(...below) - .004 : .95] });  // 그림만. 설명글은 글로 밑에
 }
-// 글줄로 어림한 칸을 그림 픽셀에 맞춘다: 위아래·좌우 흰 여백을 깎고, 그림이 칸 밖(옆 단)으로 이어지면 본문 글줄을 만날 때까지 넓힌다.
-function fit(page, b, L, table) {
+// 글줄로 어림한 칸을 그림 픽셀에 맞춘다: 위아래·좌우 흰 여백을 깎고, 그림이 칸 밖(옆 단)으로 이어지면 본문 글줄·옆 표를 만날 때까지 넓힌다.
+function fit(page, b, L, table, avoid = []) {
   const W = page.naturalWidth, H = page.naturalHeight, c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(page, 0, 0); const d = g.getImageData(0, 0, W, H).data;
   let [x0, y0, x1, y1] = [b[0] * W, b[1] * H, b[2] * W, b[3] * H].map(Math.round); x0 = Math.max(0, x0); x1 = Math.min(W, x1);
   const row = y => { let k = 0; for (let x = x0; x < x1; x++) k += d[(y * W + x) * 4] < 200; return k > 2; }, col = x => { let k = 0; for (let y = y0; y < y1; y++) k += d[(y * W + x) * 4] < 200; return table ? k > 0 : k > 2; };
@@ -1467,9 +1690,11 @@ function fit(page, b, L, table) {
   // 맨 위의 가는 줄(쪽 머리 밑줄 같은 것)은 뺀다
   for (;;) { let r = y0, e; while (r < y1 && row(r)) r++; e = r; while (e < y1 && !row(e)) e++; if (!table && e < y1 && r - y0 < H * .014 && e - r > H * .006) y0 = e; else break; }
   if (y1 - y0 < H * .03) return null;
-  const band = table ? [] : L.filter(l => l[4].trim().length >= 30 && (l[2] - l[0]) >= .24 && l[3] * H > y0 && (l[1] * H < y1 || /^\s*(fig|table)/i.test(l[4]) && l[1] * H < y1 + H * .03)),  // 옆 단 본문, 옆 그림의 설명글에서 멈춘다
-    wallR = Math.min(W - 1, ...band.filter(l => l[0] >= b[2] - .01).map(l => l[0] * W - 4)), wallL = Math.max(0, ...band.filter(l => l[2] <= b[0] + .01).map(l => l[2] * W + 4));
-  const G = W * (table ? .15 : .055), grow = (x, step, lim) => { let last = x, w = 0; for (; step > 0 ? x < lim : x > lim; x += step) { if (col(x)) { last = x; w = 0; } else if (++w > G) break; } return last; };
+  const band = table ? [] : L.filter(l => l[4].trim().length >= 30 && (l[2] - l[0]) >= .24 && l[3] * H > y0 && (l[1] * H < y1 || /^\s*(fig|table)/i.test(l[4]) && l[1] * H < y1 + H * .03));  // 옆 단 본문, 옆 그림의 설명글에서 멈춘다
+  const avoidBand = table ? [] : avoid.filter(tb => tb[3] * H > y0 && tb[1] * H < y1);
+  const wallR = Math.min(W - 1, ...band.filter(l => l[0] >= b[2] - .01).map(l => l[0] * W - 4), ...avoidBand.filter(tb => tb[0] >= b[2] - .03).map(tb => tb[0] * W - 6));
+  const wallL = Math.max(0, ...band.filter(l => l[2] <= b[0] + .01).map(l => l[2] * W + 4), ...avoidBand.filter(tb => tb[2] <= b[0] + .03).map(tb => tb[2] * W + 6));
+  const G = W * (table ? .15 : .026), grow = (x, step, lim) => { let last = x, w = 0; for (; step > 0 ? x < lim : x > lim; x += step) { if (col(x)) { last = x; w = 0; } else if (++w > G) break; } return last; };
   x1 = grow(x1 - 1, 1, wallR) + 1; x0 = grow(x0, -1, wallL);
   while (x0 < x1 && !col(x0)) x0++; while (x1 > x0 && !col(x1 - 1)) x1--;
   if (table) { const limY = Math.min(H - 1, Math.round(y1 + H * .025)); for (let r = y1, w = 0; r < limY; r++) if (row(r)) { y1 = r + 1; w = 0; } else if (++w > H * .014) break; }
@@ -1503,9 +1728,21 @@ function panelOf(page, b, raw, letter) {
   if (!mine.length) return null; const u = [Math.min(...mine.map(q => q[0])), Math.min(...mine.map(q => q[1])), Math.max(...mine.map(q => q[2])), Math.max(...mine.map(q => q[3]))];
   return [b[0] + u[0] / W, b[1] + u[1] / H, b[0] + u[2] / W, b[1] + u[3] / H];
 }
-function cropped(page, L, k, y, letter) {
+function cropped(page, L, k, y, letter, pgNum) {
   const raw = L; L = joined(L); const fixed = P.box?.[k], b = fixed ? Object.assign(fixed.slice(0, 4), { words: fixed[4] }) : figBox(L, k, y), name = k.replace('fig', 'Fig ').replace('table', 'Table '), pic = el('img', 'crop');
-  const draw = () => { const W = page.naturalWidth, H = page.naturalHeight; if (fixed) ; else if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); } else { const t = /^table/.test(k), f = fit(page, b, L, t) || b.under && fit(page, b.under, L); if (f) { b.splice(0, 4, ...f); b.mask = f.mask; } } const q = letter && panelOf(page, b, raw, letter) || b; pic.src = cut(page, q[0] * W, q[1] * H, (q[2] - q[0]) * W, (q[3] - q[1]) * H, 2400, q === b && b.mask); };
+  const draw = () => {
+    const W = page.naturalWidth, H = page.naturalHeight;
+    if (fixed) ;
+    else if (b[3] < 0) { const cap = captionLine(L, k, y); const y0 = whiteBelow(page, b[0], b[2], cap[1], 1, false); b[1] = whiteBelow(page, b[0], b[2], y0, -1); b[3] = whiteBelow(page, b[0], b[2], y0); }
+    else {
+      const t = /^table/.test(k), avoid = !t && pgNum ? tableBoxesOn(pgNum) : [];
+      const f = fit(page, b, L, t, avoid) || b.under && fit(page, b.under, L, false, avoid);
+      if (f) { b.splice(0, 4, ...f); b.mask = f.mask; }
+      else { const host = pic.closest('figure') || pic.closest('.inpic'); if (host) host.hidden = true; return; }
+    }
+    const q = letter && panelOf(page, b, raw, letter) || b;
+    pic.src = cut(page, q[0] * W, q[1] * H, (q[2] - q[0]) * W, (q[3] - q[1]) * H, 2400, q === b && b.mask);
+  };
   page.complete && page.naturalWidth ? draw() : page.addEventListener('load', draw);
   pic.alt = name; pic.onclick = () => enlarge(pic.src);
   const words = b.words || '', d = withAsk(pic, pic, name, words);
@@ -1556,7 +1793,7 @@ function takeCaps(d) {
 const placed = new WeakMap();
 // 본문 속 (Fig. 2), (Figs. 1 and 3), (Table 1) 같은 언급
 const refsL = t => [...t.matchAll(/\b(Fig(?:ure)?s?|Tables?)\.?\s*(\d+[A-Z]?(?:\s*(?:,|and|–|-)\s*\d*[A-Z]?)*)/g)].flatMap(m => [...m[2].matchAll(/(\d+)([A-Z])?/g)].map(x => [(/^T/.test(m[1]) ? 'table' : 'fig') + x[1], x[2] || ''])).filter(x => P.alias[x[0]]), refs = t => refsL(t).map(x => x[0]);
-const pic = (k, letter) => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1], letter); return k.startsWith('table') ? c : c.firstChild; };
+const pic = (k, letter) => { const pid = P.alias[k][0], im = el('img'); im.src = src(pid + '.jpg'); const c = cropped(im, P.lines?.[+pid.slice(1) - 1] || [], k, P.alias[k][1], letter, +pid.slice(1)); return k.startsWith('table') ? c : c.firstChild; };
 function places() {
   if (placed.has(P)) return placed.get(P); const at = {}, caps = {}, mentions = {};
   for (let n = 1; n <= P.pages; n++) { const d = pageText(n); if (!d) continue; Object.assign(caps, Object.fromEntries(Object.entries(takeCaps(d)).filter(([k]) => !caps[k])));
@@ -1817,7 +2054,7 @@ async function pixels(im) {  // 다른 사이트의 사진은 그대로 잘라 �
   const copy = new Image(); copy.crossOrigin = 'anonymous'; copy.referrerPolicy = 'no-referrer';
   if (SOLO) {
     const getBlob = async u => { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); };
-    const proxy = activeWorkerProxy();
+    const proxy = imageProxy();
     const blob = await getBlob(url).catch(e => proxy ? getBlob(proxy + '/img?' + new URLSearchParams({ url })) : Promise.reject(e));
     copy.src = URL.createObjectURL(blob);
   } else copy.src = (await post('/pic', { url })).data;
@@ -2072,6 +2309,7 @@ async function open_(name) {
   base = '/p/' + encodeURIComponent(name) + '/'; P = SOLO ? await store('get', name) : await (await fetch(base + 'paper.json')).json();
   if (!P) return welcome();
   if (P.sample && (P.v || 0) < 7) { try { const fresh = await (await fetch('./samples/pdac-ct-ccby.json', { cache: 'no-cache' })).json(); if (fresh.v >= 7) { P = fresh; if (SOLO) store('put', P, name).catch(() => {}); } } catch {} }
+  if (P.pages && !P.box && (P.aliasV || 0) < 2 && P.lines?.length) { P.alias = extractAliases(P.lines); P.aliasV = 2; placed.delete(P); if (SOLO) store('put', P, name).catch(() => {}); }
   if (P.pages && P.lecture == null) P.lecture = detectLecture(P.lines || []);
   localStorage.paper = name; const goodNote = n => String(n.a || '').trim() && !/[\u4E00-\u9FFF]/.test(n.a || ''); const past = notesOf(P.title).filter(n => n.k === 'chat' && goodNote(n)).slice(-20); showNotes(past, true); talk = past.slice(-6).map(n => ({ q: n.q, a: n.a })); asked = new Map(notesOf(P.title).filter(n => n.key && goodNote(n)).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); localStorage.removeItem('found:' + P.title); try { found = JSON.parse(localStorage['photos:' + P.title] || '[]'); } catch { found = []; } drawFound();
   drawTabs();
