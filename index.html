@@ -1955,7 +1955,11 @@ function cropped(page, L, k, y, letter, pgNum) {
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For personal use only.*|This article is available.*)$/i;
-const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Conflicts? of interest\b|Disclosures?\s*:|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
+const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&]{0,40}\b(19|20)\d\d\s*;\s*\d+(\(\d+\))?\s*:\s*[\d–-]+$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|For this journal-based\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
+const BACK_HEAD = /^\s*(?:references|bibliography|author\s+affiliations?|affiliations?|disclosures?(?:\s+of\s+conflicts?\s+of\s+interest)?|conflicts?\s+of\s+interest|funding|acknowledgments?|acknowledgements?|grant\s+support|author\s+contributions?|correspondence)\s*:?$/i;
+const BODY_HEAD = /^\s*(?:abstract|introduction|background|methods?|materials?\s+and\s+methods?|results?|discussion|conclusions?)\s*:?$/i;
+const AFFIL_LINE = /^\d{1,2}\s+.*?\b(?:Hospital|University|Institute|Medical\s+Cent(?:er|re)|Health\s+Science|College\s+of\s+Medicine|Clinic|Cancer\s+Cent(?:er|re)|School\s+of\s+Medicine|Research\s+Cent(?:er|re)|Department\s+of|Division\s+of|Faculty\s+of)\b/i;
+const REF_LINE = /^\d{1,3}\.\s+[A-Z][\w'’-]+\s+[A-Z]{1,3}\b.*?\b(?:19|20)\d\d\s*[;:]/;
 const LABEL = /(?:^|\s)((?:OBJECTIVES?|PURPOSE|BACKGROUND|AIMS?|(?:MATERIALS?|SUBJECTS?|PATIENTS?|METHODS?)(?: AND |, )METHODS|METHODS?|DESIGN|SETTING|PARTICIPANTS|RESULTS|FINDINGS|CONCLUSIONS?|INTERPRETATION|CLINICAL RELEVANCE|IMPORTANCE|EVIDENCE|SUMMARY STATEMENT|KEY POINTS|Objectives?|Purpose|Background|Materials and Methods|Methods|Results|Conclusions?)\s?[.:])\s*/;
 // pdf.js는 글 조각마다, PyMuPDF는 줄마다 온다. 같은 줄 조각을 잇는다.
 function joined(lines) {
@@ -1977,8 +1981,18 @@ function tableBoxesOn(n) {
   }
   return out;
 }
+function refStartPage() {
+  const secRef = P?.sections?.references?.[0];
+  if (secRef && /^p(\d+)$/.test(secRef)) return +secRef.slice(1);
+  if (!P?.lines?.length) return Infinity;
+  for (let i = P.lines.length - 1; i >= 0; i--) {
+    const hit = joined(P.lines[i] || []).some(l => l[1] > .06 && l[1] < .93 && /^\s*(?:references|bibliography)\s*:?$/i.test(l[4].trim()));
+    if (hit) return i + 1;
+  }
+  return Infinity;
+}
 // 쪽을 넘어가며 끊긴 문장: 앞 쪽 끝 문단에 다음 쪽 첫 조각을 붙이고, 다음 쪽에서는 그 조각을 뺀다
-const pageFlow = n => P.lines?.[n - 1] && flow(P.lines[n - 1], Object.values(P.sections).filter(s => s[0] === 'p' + n), tableBoxesOn(n));
+const pageFlow = n => P.lines?.[n - 1] && flow(P.lines[n - 1], Object.values(P.sections).filter(s => s[0] === 'p' + n), tableBoxesOn(n), n > refStartPage());
 function pageText(n) {
   const d = pageFlow(n); if (!d) return d;
   const nx = d.open && pageFlow(n + 1); if (nx?.lead) { const t = d.open.lastChild, cut = /[a-z]-\s*$/.test(t.textContent); t.textContent = t.textContent.trimEnd().replace(cut ? /-$/ : /$/, cut ? '' : ' ') + T(nx.lead); }
@@ -2023,7 +2037,7 @@ function pageView(n, pics) {
   }
   return d;
 }
-function flow(lines, starts = [], skipBoxes = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
+function flow(lines, starts = [], skipBoxes = [], afterRef = false) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
   // 단 순서로 읽는다: 왼쪽 단 위→아래, 그다음 단. PDF 안의 글 순서가 단 순서와 다른 논문이 있다.
   const col = l => Math.floor(l[0] * 3 + .1), inSkip = l => skipBoxes.some(b => { const cx = (l[0] + l[2]) / 2, cy = (l[1] + l[3]) / 2; return cx >= b[0] - .01 && cx <= b[2] + .01 && cy >= b[1] - .005 && cy <= b[3] + .005; });
   const L = joined(lines).filter(l => !inSkip(l)).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
@@ -2038,16 +2052,23 @@ function flow(lines, starts = [], skipBoxes = []) {  // starts: 이 쪽에서 �
     else p.textContent = glue(p.textContent, l[4]);
     p.ys.push(l[1]); p.xs.push(l[0]);
   });
-  // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드 같은 메타데이터는 작은 보조 글꼴(.meta)로 따로 표시하고 번역하지 않는다
+  // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드, 참고문헌(References)은 보조 글꼴(.meta)로 표시하고 번역하지 않는다
   const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
-  const isMeta = t => META.test(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && t.length < 85 && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\b/.test(t));
+  const isMeta = t => META.test(t) || AFFIL_LINE.test(t) || REF_LINE.test(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\d*\b/.test(t) && (t.length < 120 || /[•·]/.test(t)));
   const seenMeta = new Set();
+  let inBack = afterRef;
   ps.forEach((p, i) => {
     const t = T(p), name = t.length < 40 && /^[A-Z][\p{L}'’.-]*( [A-Z][\p{L}'’.-]*){1,3}\d*$/u.test(t);
     if (NOISE.test(t) || p.meta === 0) { p.remove(); return; }
-    if (isMeta(t) || (first && (t === cite || (name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))))))) {
+    if (BACK_HEAD.test(t)) {
+      inBack = true;
+      p.meta = true; p.head = false; p.className = 'meta';
+      return;
+    }
+    if (inBack && BODY_HEAD.test(t)) inBack = false;
+    if (inBack || isMeta(t) || (first && (t === cite || (name && (/\d$/.test(t) || /^\d{1,2}$/.test(T(ps[i + 1] || p)) || names.some(n => t.endsWith(' ' + n))))))) {
       const mk = t.toLowerCase().replace(/\s+/g, ' ');
-      if (seenMeta.has(mk)) { p.remove(); return; }
+      if (!inBack && seenMeta.has(mk)) { p.remove(); return; }
       seenMeta.add(mk);
       p.meta = true; p.head = false; p.className = 'meta';
       if (/^(Keywords|Abbreviations|Content Codes)/i.test(t) && /[,:]$/.test(t) && ps[i + 1] && T(ps[i + 1]).length < 200) { ps[i + 1].meta = true; ps[i + 1].head = false; ps[i + 1].className = 'meta'; }
@@ -2560,9 +2581,45 @@ async function open_(name) {
   setHome(null);
   if (show('intro', 0, true)) {
     if (P.pages && !P.heads?.length) guide(name);
+    else startFullTranslate(P);
     return;
   }
   show('p1', 0, true); guide(name);
+}
+let bgTransSeq = 0;
+async function startFullTranslate(mine) {
+  if (!mine?.pages || mine.sample || !hasPersonalKey()) return;
+  const mySeq = ++bgTransSeq;
+  const todo = [];
+  for (let n = 1; n <= mine.pages; n++) if (pageNeedsKo(n)) todo.push(n);
+  if (!todo.length) return;
+  const total = mine.pages;
+  let done = total - todo.length, idx = 0;
+  const setSt = m => { if (P === mine && mySeq === bgTransSeq && !live && !guiding) status(m); };
+  setSt(`전체 번역 중… (${done} / ${total}쪽)`);
+  const worker = async () => {
+    while (idx < todo.length) {
+      if (P !== mine || mySeq !== bgTransSeq) return;
+      const n = todo[idx++];
+      try {
+        const have = await koPage(n);
+        if (P !== mine || mySeq !== bgTransSeq) return;
+        done++;
+        setSt(`전체 번역 중… (${done} / ${total}쪽)`);
+        if (view === 'p' + n) {
+          const curFlow = $('stage').querySelector('.flow');
+          if (curFlow) applyKo(curFlow, have);
+        }
+      } catch {
+        return;
+      }
+    }
+  };
+  await Promise.all([worker(), ...(todo.length > 1 ? [worker()] : [])]);
+  if (P === mine && mySeq === bgTransSeq && done >= total) {
+    setSt('전체 번역 완료!');
+    setTimeout(() => { if (P === mine && mySeq === bgTransSeq && $('status').textContent === '전체 번역 완료!') status(''); }, 2500);
+  }
 }
 let guiding = null, guideSeq = 0;
 async function guide(name, force = false) {
@@ -2599,7 +2656,10 @@ async function guide(name, force = false) {
   } catch (e) {
     if (P === mine && gid === guideSeq && !live) $('status').replaceChildren('안내를 만들지 못했습니다: ' + e.message + ' ', button('이어서 만들기', () => guide(name)));
   } finally {
-    if (guiding === mine && gid === guideSeq) guiding = null;
+    if (guiding === mine && gid === guideSeq) {
+      guiding = null;
+      if (P === mine) startFullTranslate(mine);
+    }
   }
 }
 // 맥: PDF를 올리면 바로 읽고, 소개와 쉬운 설명까지 만들어 띄운다.
