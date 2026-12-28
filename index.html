@@ -68,7 +68,7 @@ img::selection{background:transparent}#stage img{user-select:none;-webkit-user-s
 body{height:100dvh;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 body.empty{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 button{min-height:40px;touch-action:manipulation}input,select{font-size:16px}
-header{grid-column:1;padding:8px 10px;gap:6px}.brand span{display:none}#pick{flex:1;min-width:0;max-width:none;height:40px}#add,#more,#talk{flex:none;padding:6px 10px;font-size:13.5px}#more{margin-left:0}
+header{grid-column:1;padding:8px 10px;gap:6px}.brand span{display:none}#pick{flex:1;min-width:0;max-width:none;height:40px}#add,#more,#talk,#reanalyze{flex:none;padding:6px 10px;font-size:13.5px}#reanalyze{padding:6px 8px;font-size:12.5px}#more{margin-left:0}
 body.empty #add{margin-left:auto}
 #nav{grid-column:1;flex-direction:column;align-items:stretch;gap:7px;padding:7px 10px}
 #jump{order:1;justify-content:space-between;width:100%}
@@ -89,10 +89,9 @@ aside{position:fixed;left:0;right:0;bottom:0;z-index:8;background:#fff;border:0;
 .lecture{max-width:1040px;margin:0 auto}.lecture-visual{margin:0 auto 18px}.lecture .pic{width:100%;max-width:1040px}.lecture-slide{display:block;width:100%;max-width:none!important;max-height:none!important;cursor:zoom-in}.lecture-script{max-width:920px;margin:0 auto 30px;border-top:1px solid #ccc;padding:16px 4px 0;font-size:18px;line-height:1.8}.lecture-script p{margin:0 0 14px}
 #keyGate{border:0;border-radius:16px;padding:20px;max-width:440px;width:calc(100vw - 28px);background:#fff;color:#111;box-shadow:0 16px 48px #0004}#keyGate::backdrop{background:#0007}
 #keyGate h3{margin:0 0 8px;font-size:17px;padding-right:28px}#keyGate .kg-desc{margin:0 0 12px;font-size:13.5px;color:#555;line-height:1.55}#keyGate .kg-x{position:absolute;top:12px;right:12px;border:0;background:none;font-size:16px;padding:4px 8px;min-height:0;color:#666}#keyGate form{border:0;padding:0;margin:8px 0}#keyGate .kg-ok{background:#eaf7ee;color:#146c2e;border:1px solid #bfe6cb;border-radius:10px;padding:12px;margin:10px 0 12px;font-size:14px;line-height:1.5}
-#reanalyze{grid-column:1;grid-row:3;align-self:end;justify-self:end;margin:12px 20px;z-index:4;font-size:12.5px;color:#555;background:rgba(255,255,255,.94);border:1px solid #d6d6d2;border-radius:999px;padding:5px 12px;min-height:0;box-shadow:0 2px 8px #0001}
-#reanalyze:hover{background:#f3f3f0;color:#111}#reanalyze[hidden],body.empty #reanalyze,body.open #reanalyze{display:none!important}
+#reanalyze[hidden]{display:none}
 #printSheet{display:none}
-@media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}#keyGate{padding:18px 16px}#reanalyze{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));margin:0;z-index:6;font-size:12px;padding:4px 11px;min-height:30px}}
+@media (max-width:760px){.lecture-script{font-size:17px;line-height:1.75;padding-top:14px}#keyGate{padding:18px 16px}}
 @media print{
 @page{size:A4;margin:16mm 14mm}
 body{display:block!important;height:auto!important;padding:0!important;background:#fff!important}
@@ -101,20 +100,20 @@ body>:not(#printSheet){display:none!important}
 #printSheet h1{font-size:16pt;margin:0 0 10pt;border-bottom:1.5pt solid #222;padding-bottom:5pt}
 #printSheet h2{font-size:12.5pt;margin:14pt 0 6pt;border-bottom:.5pt solid #ccc;padding-bottom:3pt;page-break-after:avoid}
 #printSheet h3{font-size:11pt;margin:10pt 0 4pt;page-break-after:avoid}
-#printSheet .p-blk{margin:0 0 8pt;page-break-inside:avoid}
-#printSheet .p-en{color:#111;margin:0 0 2pt}
-#printSheet .p-ko{color:#304236;background:#f5f8f6;padding:3pt 7pt;border-left:2pt solid #4a7c59;margin:2pt 0 4pt;font-size:9.8pt}
-#printSheet .p-fig{margin:8pt 0 10pt;page-break-inside:avoid}
-#printSheet .p-fig img{display:block;max-width:100%;max-height:140mm;height:auto;margin:0 auto 4pt;border:.5pt solid #ddd}
-#printSheet .p-cap{background:#f3f7f4;padding:5pt 8pt;border-left:2.5pt solid #4a7c59;font-size:9.5pt}
+#printSheet .p-blk{margin:0 0 9pt;page-break-inside:avoid}
+#printSheet .p-en{color:#111;margin:0 0 1.5pt}
+#printSheet .p-ko{color:#4b5563;margin:0 0 6pt;font-size:9.6pt;line-height:1.55}
+#printSheet .p-fig{margin:8pt 0 11pt;page-break-inside:avoid}
+#printSheet .p-fig img{display:block;max-width:100%;max-height:140mm;height:auto;margin:0 auto 5pt;border:.5pt solid #ddd}
+#printSheet .p-cap{background:#f7f7f5;padding:6pt 9pt;border-radius:3pt;font-size:9.5pt}
 #printSheet table{width:100%;border-collapse:collapse;font-size:9pt;margin:6pt 0 10pt;page-break-inside:avoid}
 #printSheet th,#printSheet td{border:.5pt solid #bbb;padding:4pt 6pt;text-align:left;vertical-align:top}
 #printSheet th{background:#f3f3f1;font-weight:700}
 }
 </style>
-<header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" multiple hidden><button id="more">설정</button><button id="talk" hidden>대화 시작</button></header>
+<header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" multiple hidden><button id="more">설정</button><button id="talk" hidden>대화 시작</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>다시 분석</button></header>
 <nav id="nav" aria-label="논문 탐색"><div id="tabs"></div><div id="jump"><div id="pager" hidden><button type="button" id="prevPg" aria-label="이전 쪽">◀</button><select id="pagePick" aria-label="쪽 이동"></select><button type="button" id="nextPg" aria-label="다음 쪽">▶</button></div><select id="figPick" aria-label="그림과 표 이동" hidden></select></div></nav>
-<main id="stage" tabindex="0"></main><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>↻ 다시 분석</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog>
+<main id="stage" tabindex="0"></main><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog>
 <aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 고쳐 쓰기 사용</label><label id="voice"><input type="checkbox"> 음성 대화 사용</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
 <script>
@@ -329,7 +328,7 @@ $('reanalyze').onclick = async () => {
   if (!P?.pages || b.disabled) return;
   b.disabled = true; b.textContent = '분석 중…';
   try { await reanalyzePaper(); }
-  finally { b.disabled = false; b.textContent = '↻ 다시 분석'; syncReanalyze(); }
+  finally { b.disabled = false; b.textContent = '다시 분석'; syncReanalyze(); }
 };
 // 탭이나 단추로 본문을 직접 고르면(fresh) 거기가 새로운 "읽던 곳"이 된다.
 function show(id, row, fresh) {
@@ -1302,6 +1301,12 @@ async function collectExportItems(forWord = false, say = () => {}) {
       const dataUrl = await cropAliasForExport(k, pageCache);
       if (dataUrl) cropCache.set(k, dataUrl);
     }
+    const allKo = {};
+    for (let i = 1; i <= P.pages; i++) {
+      try {
+        for (const [k, v] of Object.entries(JSON.parse(localStorage[`ko:${P.title}:${i}`] || '{}'))) if (v && String(v).trim()) allKo[k] = v;
+      } catch {}
+    }
     const inserted = new Set();
     const pushAlias = (k, have) => {
       if (inserted.has(k)) return;
@@ -1309,7 +1314,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
       const imgUrl = cropCache.get(k);
       const cl = caps[k] || [];
       if (!imgUrl && !cl.length) return;
-      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => have[x] && !sameText(x, have[x]) ? have[x] : '').filter(Boolean).join(' ') }));
+      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => { const t = have[x] || allKo[x]; return t && !sameText(x, t) ? t : ''; }).filter(Boolean).join(' ') }));
       items.push({ type: 'fig', label: k.replace('fig', 'Fig ').replace('table', 'Table '), img: imgUrl, capSegs });
     };
     for (let n = 1; n <= P.pages; n++) {
@@ -1325,7 +1330,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
         const txt = T(p);
         if (!txt) continue;
         if (p.head) { items.push({ type: 'h3', text: txt }); continue; }
-        const segs = chunks(txt).map(x => ({ en: x, ko: have[x] && !sameText(x, have[x]) ? have[x] : '' }));
+        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: t && !sameText(x, t) ? t : '' }; });
         items.push({ type: 'para', cap: Boolean(p.cap || CAP.test(txt)), segs });
         for (const [k, [, prefix]] of here) {
           if (prefix && txt.startsWith(prefix)) pushAlias(k, have);
@@ -1450,9 +1455,9 @@ h1{font-size:16.5pt;margin:0 0 10pt;border-bottom:1.5pt solid #222;padding-botto
 h2{font-size:12.5pt;margin:15pt 0 6pt;color:#111;border-bottom:.5pt solid #ccc;padding-bottom:3pt;page-break-after:avoid}
 h3{font-size:11pt;margin:10pt 0 4pt;color:#222;page-break-after:avoid}
 .para,.fig{margin:0 0 9pt;page-break-inside:avoid}
-.en{color:#111;margin-bottom:2pt}
-.ko{color:#304236;background:#f5f8f6;padding:3pt 7pt;border-left:2pt solid #4a7c59;margin:2pt 0 5pt;font-size:9.8pt}
-.cap{background:#f3f7f4;padding:5pt 8pt;border-left:2.5pt solid #4a7c59;font-size:9.5pt}
+.en{color:#111;margin-bottom:1.5pt}
+.ko{color:#555;margin:0 0 6pt;font-size:9.6pt;line-height:1.55}
+.cap{background:#f7f7f5;padding:6pt 9pt;font-size:9.5pt}
 table{width:100%;border-collapse:collapse;font-size:9pt;margin:5pt 0 8pt}
 th,td{border:.5pt solid #bbb;padding:4pt 6pt;text-align:left;vertical-align:top}
 th{background:#f3f3f1;font-weight:700}
@@ -1488,11 +1493,11 @@ async function exportWordDoc(noteEl) {
 async function translateAllPages(say = status) {
   if (!P?.pages) return;
   for (let n = 1; n <= P.pages; n++) {
-    const d = pageText(n);
+    const d = pageView(n);
     if (!d) continue;
     let have = {};
     try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
-    const need = sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+    const need = sents(d).filter(x => !have[x]?.trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
     if (!need.length) continue;
     say(`${n} / ${P.pages}쪽 번역 중…`);
     await koPage(n);
@@ -1801,17 +1806,21 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
     if (cap[0] < .35 && hasWideCols) { tx0 = Math.min(tx0, .03); tx1 = Math.max(tx1, .97); }
     else for (const l of near) if (l[0] < tx1 + .12 && l[2] > tx0 - .05) { tx0 = Math.min(tx0, l[0] - .012); tx1 = Math.max(tx1, l[2] + .012); }
     const tOver = l => l[0] < tx1 && l[2] > tx0;
+    const isWideProse = r => (r[2] - r[0]) >= .34 && r[4].trim().length >= 40;
     for (const l of rows) {
       if (l[1] <= cap[1] - .005 || l[1] >= .93 || !tOver(l)) continue;
       if (l[1] > blk.at(-1)[3] + .015 && FIGLINE.test(l[4])) break;
-      const gap = l[1] - end, isNoteStart = /^\s*(Note|Notes|Source|Adapted)\b/i.test(l[4]);
-      if (inNote) { if (gap > .018) break; }
-      else {
+      const gap = l[1] - end, isNoteStart = /^\s*(Note|Notes|Source|Adapted|[*†‡§‖])/i.test(l[4]);
+      if (inNote) {
+        if (gap > .018 || l[0] < cap[0] - .035) break;
+      } else {
         if (gap > .055) break;
         if (isNoteStart) inNote = true;
-        else if (gap > .026) {
-          const hasSibling = rows.some(o => o !== l && tOver(o) && Math.abs(o[1] - l[1]) < .012 && Math.abs(o[0] - l[0]) > .08);
-          if (!hasSibling && (l[4].trim().length >= 44 || /^(introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()))) break;
+        else if (gap > .020) {
+          if (l[0] < cap[0] - .035) break;
+          const sibs = rows.filter(o => o !== l && tOver(o) && Math.abs(o[1] - l[1]) < .012 && Math.abs(o[0] - l[0]) > .08);
+          if (isWideProse(l) && sibs.some(isWideProse)) break;
+          if (!sibs.length && (l[4].trim().length >= 44 || /^(introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()))) break;
         }
       }
       if (inNote) noteLines.push(l[4].trim());
@@ -1820,7 +1829,7 @@ function figBox(L, k, y) {  // L은 joined()로 이은 글줄
     const titleTxt = blk.map(l => l[4].trim()).join(' ').replace(/(\w)- (\w)/g, '$1$2');
     const noteTxt = noteLines.join(' ').replace(/(\w)- (\w)/g, '$1$2');
     const capLines = [titleTxt, noteTxt].filter(Boolean);
-    return Object.assign([Math.max(0, tx0), Math.max(0, cap[1] - .01), Math.min(1, tx1), Math.min(.95, end + .014)], { words: capLines.join('\n'), capLines });
+    return Object.assign([Math.max(0, tx0), Math.max(0, cap[1] - .01), Math.min(1, tx1), Math.min(.95, end + .012)], { words: capLines.join('\n'), capLines });
   }
   const long = l => l[4].trim().length >= 38 && (l[2] - l[0]) >= .26;
   const isProse = l => (l[2] - l[0]) >= .33 && l[4].trim().length >= 42 || long(l) && rows.some(o => o !== l && Math.abs(o[0] - l[0]) < .015 && Math.abs(o[1] - l[3]) < .016 && o[4].trim().length >= 25);
@@ -1861,7 +1870,7 @@ function fit(page, b, L, table, avoid = []) {
   const G = W * (table ? .15 : .026), grow = (x, step, lim) => { let last = x, w = 0; for (; step > 0 ? x < lim : x > lim; x += step) { if (col(x)) { last = x; w = 0; } else if (++w > G) break; } return last; };
   x1 = grow(x1 - 1, 1, wallR) + 1; x0 = grow(x0, -1, wallL);
   while (x0 < x1 && !col(x0)) x0++; while (x1 > x0 && !col(x1 - 1)) x1--;
-  if (table) { const limY = Math.min(H - 1, Math.round(y1 + H * .025)); for (let r = y1, w = 0; r < limY; r++) if (row(r)) { y1 = r + 1; w = 0; } else if (++w > H * .014) break; }
+  if (table) { const limY = Math.min(H - 1, Math.round(y1 + H * .018)); for (let r = y1, w = 0; r < limY; r++) if (row(r)) { y1 = r + 1; w = 0; } else if (++w > H * .009) break; }
   // 그림이 설명글 옆으로 더 내려가면(설명글 오른쪽에 C 칸 같은 것) 그쪽 띠를 따라 아래로 늘리고, 설명글 자리는 하얗게 지운다
   let mask; const sx = b.cap && Math.round(b.cap[2] * W);
   if (sx && x1 - sx > W * .1) { const lim = Math.min(H * .95, ...L.filter(l => l[2] * W > sx && l[0] * W < x1 && l[1] * H >= y1).map(l => l[1] * H - 2)), strip = y => { let k = 0; for (let x = sx; x < x1; x++) k += d[(y * W + x) * 4] < 200; return k > 2; };
@@ -1980,11 +1989,6 @@ function pageView(n, pics) {
     const ps = (caps[k] || []).map(t => Object.assign(el('p', 'capt'), { textContent: t, ys: [], xs: [] }));
     const after = i && [...d.children].find(p => p.tagName === 'P' && T(p).startsWith(i)); after ? after.after(box, ...ps) : d.append(box, ...ps);
   }
-  // 그 뒤에 다시 언급한 곳에는 작게 한 번 더
-  if (pics) for (const p of [...d.children]) { if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('capt')) continue;
-    const ks = [...new Set(refsL(T(p)).map(x => x.join(' ')))].map(x => x.split(' ')).filter(([k]) => at[k][0] !== n || !at[k][1] || !T(p).startsWith(at[k][1])); if (!ks.length) continue;
-    const row = el('div', 'thumbs'); row.ys = row.xs = []; for (const [k, a] of ks) { const f = el('figure'); f.append(pic(k, a), el('figcaption', 0, k.replace('fig', 'Fig ').replace('table', 'Table ') + a)); row.append(f); }
-    p.after(row); }
   return d;
 }
 function flow(lines, starts = [], skipBoxes = []) {  // starts: 이 쪽에서 단락이 시작되는 [쪽, y, x]
@@ -2041,28 +2045,44 @@ function applyKo(d, have) {
   if (!d.isConnected || !Object.keys(have).length) return;
   const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
   for (const p of [...d.children]) {
-    if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta') || p.querySelector('.ko')) continue;
-    const lab = p.querySelector('b')?.textContent;
-    p.replaceChildren(...chunks(p.textContent).flatMap((x, i) => {
+    if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta')) continue;
+    const orig = p.dataset.orig || p.textContent;
+    const cs = chunks(orig);
+    if (!cs.some(x => have[x] && !sameText(x, have[x]))) continue;
+    if (p.querySelector('.ko') && cs.every((x, i) => {
+      const k = p.querySelectorAll('.ko')[i]?.textContent || '';
+      const want = sameText(x, have[x]) ? '' : (have[x] || '');
+      return k === want;
+    })) continue;
+    if (!p.dataset.orig) p.dataset.orig = orig;
+    const lab = p.dataset.lab ?? (p.dataset.lab = p.querySelector('b')?.textContent || '');
+    p.replaceChildren(...cs.flatMap((x, i) => {
       const en = el('span', 'en');
       if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
-      const ko = sameText(x, have[x]) ? '' : have[x];
+      const ko = sameText(x, have[x]) ? '' : (have[x] || '');
       return [en, el('span', 'ko', ko)];
     }));
   }
   if (top) st.scrollTop += top.getBoundingClientRect().top - was;
 }
 function koPage(n) {
-  const key = 'ko:' + P.title + ':' + n, have = JSON.parse(localStorage[key] || '{}'), d = pageView(n);
-  const need = d ? sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
+  const key = 'ko:' + P.title + ':' + n, have = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })(), d = pageView(n);
+  const need = d ? sents(d).filter(x => !String(have[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2) : [];  // 이미 한국어인 글은 옮기지 않는다
   if (!need.length || !hasPersonalKey()) return Promise.resolve(have);
-  if (!koWait.has(key)) koWait.set(key, gemini(FAST, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) }))
-    .then(g => { need.forEach((x, i) => have[x] = g.ko[i] || ''); try { localStorage[key] = JSON.stringify(have); } catch {} return have; }).finally(() => koWait.delete(key)));
+  if (!koWait.has(key)) koWait.set(key, (async () => {
+    for (let i = 0; i < need.length; i += 15) {
+      const part = need.slice(i, i + 15);
+      const g = await gemini(FAST, KO_PROMPT + JSON.stringify(part), OBJ({ ko: ARR(STR) }));
+      part.forEach((x, j) => { const v = String(g.ko?.[j] || '').trim(); if (v) have[x] = v; });
+      try { localStorage[key] = JSON.stringify(have); } catch {}
+    }
+    return have;
+  })().finally(() => koWait.delete(key)));
   return koWait.get(key);
 }
 function bilingual(d, n) {
   const me = P, key = 'ko:' + me.title + ':' + n, cached = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
-  const needsNet = hasPersonalKey() && sents(d).some(x => !(x in cached) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  const needsNet = hasPersonalKey() && sents(d).some(x => !String(cached[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
   if (Object.keys(cached).length) applyKo(d, cached);
   if (needsNet && !live && !guiding) status(`${n}쪽 한글 번역 중…`);
   koPage(n).then(have => { applyKo(d, have); if (needsNet && P === me && !live && !guiding && $('status').textContent === `${n}쪽 한글 번역 중…`) status(''); }, e => { if (!d.isConnected) return; if (P === me && !live && !guiding) status(''); const p = el('p', 'kind', '한글 번역을 받지 못했습니다: ' + e.message + ' '); p.append(button('다시 번역', () => { p.remove(); bilingual(d, n); })); d.prepend(p); }).catch(() => {});
@@ -2070,12 +2090,12 @@ function bilingual(d, n) {
 function bilingualBox(d, pages = []) {
   const have = {};
   for (const pg of pages) try { Object.assign(have, JSON.parse(localStorage['ko:' + P.title + ':' + pg] || '{}')); } catch {}
-  const need = sents(d).filter(x => !(x in have) && (x.match(/[가-힣]/g) || []).length < x.length * .2);
+  const need = sents(d).filter(x => !String(have[x] || '').trim() && (x.match(/[가-힣]/g) || []).length < x.length * .2);
   if (!need.length || !hasKey()) { applyKo(d, have); return; }
   const key = 'ko:' + P.title + ':' + (pages[0] || 1);
   gemini(FAST, KO_PROMPT + JSON.stringify(need), OBJ({ ko: ARR(STR) })).then(g => {
     const saved = (() => { try { return JSON.parse(localStorage[key] || '{}'); } catch { return {}; } })();
-    need.forEach((x, i) => { have[x] = saved[x] = g.ko[i] || ''; });
+    need.forEach((x, i) => { const v = String(g.ko?.[i] || '').trim(); if (v) have[x] = saved[x] = v; });
     try { localStorage[key] = JSON.stringify(saved); } catch {}
     applyKo(d, have);
   }).catch(() => { applyKo(d, have); });
