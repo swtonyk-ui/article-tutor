@@ -1198,12 +1198,12 @@ async function setup(keepScroll = false) {
   if (P) {
     const card = el('section', 'card'), outNote = el('p', 'kind'), outBtns = el('div', 'row');
     outNote.setAttribute('role', 'status');
-    const koCount = P.pages ? Array.from({ length: P.pages }, (_, i) => { try { return Object.keys(JSON.parse(localStorage[`ko:${P.title}:${i + 1}`] || '{}')).length > 0; } catch { return false; } }).filter(Boolean).length : 0;
+    const koCount = P.pages ? countTranslatedPages() : 0;
     const outDesc = P.pages
-      ? `논문 원문·한글 해석·Figure·Table만 깔끔하게 정리해 인쇄하거나 Word로 저장합니다. (현재 번역: ${koCount} / ${P.pages}쪽)`
+      ? `논문 원문·한글 해석·Figure·Table만 정리해 인쇄하거나 Word로 저장합니다. 안 된 쪽이 있으면 저장 시 자동으로 끝까지 번역한 뒤 내보냅니다. (현재 완료: ${koCount} / ${P.pages}쪽)`
       : '논문 원문·한글 해석·Figure·Table만 깔끔하게 정리해 인쇄하거나 Word로 저장합니다.';
-    const prBtn = button('인쇄 / PDF 저장', async () => { prBtn.disabled = true; try { await printTranslated(outNote); } finally { prBtn.disabled = false; } });
-    const wdBtn = button('Word(.doc) 저장', async () => { wdBtn.disabled = true; try { await exportWordDoc(outNote); } finally { wdBtn.disabled = false; } });
+    const prBtn = button('인쇄 / PDF 저장', async () => { prBtn.disabled = true; wdBtn.disabled = true; try { await printTranslated(outNote); } finally { prBtn.disabled = false; wdBtn.disabled = false; } });
+    const wdBtn = button('Word(.doc) 저장', async () => { prBtn.disabled = true; wdBtn.disabled = true; try { await exportWordDoc(outNote); } finally { prBtn.disabled = false; wdBtn.disabled = false; } });
     outBtns.append(prBtn, wdBtn);
     if (P.pages && !P.sample && koCount < P.pages && hasPersonalKey()) {
       const trAll = button(`전체 쪽 번역 (${koCount}/${P.pages})`, async () => {
@@ -1463,46 +1463,78 @@ th,td{border:.5pt solid #bbb;padding:4pt 6pt;text-align:left;vertical-align:top}
 th{background:#f3f3f1;font-weight:700}
 </style></head><body>${parts.join('\n')}</body></html>`;
 }
+function pageNeedsKo(n) {
+  const d = pageView(n);
+  if (!d) return false;
+  let have = {};
+  try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
+  return sents(d).some(x => needsKo(x, have));
+}
+function countTranslatedPages() {
+  if (!P?.pages) return 0;
+  let done = 0;
+  for (let n = 1; n <= P.pages; n++) if (!pageNeedsKo(n)) done++;
+  return done;
+}
+async function translateAllPages(say = status) {
+  if (!P?.pages || !hasPersonalKey()) return;
+  const todo = [];
+  for (let n = 1; n <= P.pages; n++) if (pageNeedsKo(n)) todo.push(n);
+  if (!todo.length) { say(`전체 ${P.pages}쪽 번역이 이미 완료되어 있습니다.`); return; }
+  let done = P.pages - todo.length, idx = 0;
+  say(`남은 쪽 번역 중… (${done} / ${P.pages}쪽 완료)`);
+  const worker = async () => {
+    while (idx < todo.length) {
+      const n = todo[idx++];
+      say(`남은 쪽 번역 중… ${n}쪽 (${done} / ${P.pages}쪽 완료)`);
+      await koPage(n);
+      done++;
+      say(`남은 쪽 번역 중… (${done} / ${P.pages}쪽 완료)`);
+    }
+  };
+  await Promise.all([worker(), ...(todo.length > 1 ? [worker()] : [])]);
+  say(`전체 ${P.pages}쪽 번역을 마쳤습니다!`);
+}
 async function printTranslated(noteEl) {
   if (!P) return;
-  if (noteEl) noteEl.textContent = '해석본과 Figure·Table을 준비하는 중…';
-  const items = await collectExportItems(false, m => { if (noteEl) noteEl.textContent = m; });
+  const say = m => { if (noteEl) noteEl.textContent = m; };
+  if (P.pages && !P.sample && hasPersonalKey() && countTranslatedPages() < P.pages) {
+    try { await translateAllPages(say); }
+    catch (e) { say('일부 쪽 번역 중 오류가 났습니다: ' + e.message + ' (다시 누르면 남은 쪽부터 이어서 번역합니다)'); return; }
+  }
+  say('해석본과 Figure·Table을 준비하는 중…');
+  const items = await collectExportItems(false, say);
   const sheet = $('printSheet');
   renderExportItemsToDom(sheet, P.title || 'Article Tutor', items);
   const imgs = [...sheet.querySelectorAll('img')];
   await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(ok => { im.onload = ok; im.onerror = ok; setTimeout(ok, 4000); })));
-  if (noteEl) noteEl.textContent = '인쇄 창을 열었습니다. "PDF로 저장" 또는 공유 버튼으로 PDF 저장이 가능합니다.';
+  if (noteEl) {
+    noteEl.replaceChildren('전체 해석본 준비 완료! 인쇄 창이 자동으로 열리지 않으면 눌러주세요: ', button('지금 인쇄 / PDF 열기', () => window.print()));
+  }
   const cleanup = () => { sheet.replaceChildren(); removeEventListener('afterprint', cleanup); };
   addEventListener('afterprint', cleanup);
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  window.print();
-  setTimeout(cleanup, 120000);
+  try { window.print(); } catch {}
+  setTimeout(cleanup, 300000);
 }
 async function exportWordDoc(noteEl) {
   if (!P) return;
-  if (noteEl) noteEl.textContent = 'Word(.doc) 해석본과 Figure·Table을 준비하는 중…';
-  const items = await collectExportItems(true, m => { if (noteEl) noteEl.textContent = m; });
-  const html = serializeExportHtml(P.title || 'Article Tutor', items);
-  const a = el('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' }));
-  a.download = (P.title || 'article').replace(/[\\/:*?"<>|]/g, '_') + '_해석본.doc';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
-  if (noteEl) noteEl.textContent = 'Word(.doc) 해석본을 저장했습니다. Word·한글·Pages에서 열어 인쇄할 수 있습니다.';
-}
-async function translateAllPages(say = status) {
-  if (!P?.pages) return;
-  for (let n = 1; n <= P.pages; n++) {
-    const d = pageView(n);
-    if (!d) continue;
-    let have = {};
-    try { have = JSON.parse(localStorage[`ko:${P.title}:${n}`] || '{}'); } catch {}
-    const need = sents(d).filter(x => needsKo(x, have));
-    if (!need.length) continue;
-    say(`${n} / ${P.pages}쪽 번역 중…`);
-    await koPage(n);
+  const say = m => { if (noteEl) noteEl.textContent = m; };
+  if (P.pages && !P.sample && hasPersonalKey() && countTranslatedPages() < P.pages) {
+    try { await translateAllPages(say); }
+    catch (e) { say('일부 쪽 번역 중 오류가 났습니다: ' + e.message + ' (다시 누르면 남은 쪽부터 이어서 번역합니다)'); return; }
   }
-  say('전체 쪽 번역을 마쳤습니다!');
+  say('Word(.doc) 해석본과 Figure·Table을 준비하는 중…');
+  const items = await collectExportItems(true, say);
+  const html = serializeExportHtml(P.title || 'Article Tutor', items);
+  const blobUrl = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' }));
+  const fname = (P.title || 'article').replace(/[\\/:*?"<>|]/g, '_') + '_해석본.doc';
+  const trigger = () => { const a = el('a'); a.href = blobUrl; a.download = fname; a.click(); };
+  trigger();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 300000);
+  if (noteEl) {
+    noteEl.replaceChildren('전체 해석본 Word(.doc) 저장 완료! 다운로드가 안 시작되면 눌러주세요: ', button('Word(.doc) 다시 받기', trigger));
+  }
 }
 async function reanalyzePaper(noteEl) {
   if (!P?.pages) return;
