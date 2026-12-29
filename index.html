@@ -19,7 +19,7 @@ button.ghost{border-color:#ddd;color:#555}button.danger{color:#b42318;border-col
 #pagePick{font-size:13.5px;padding:5px 8px;max-width:118px;background:#fff;font-weight:500}
 #stage{overflow:auto;padding:20px 28px;grid-column:1;grid-row:3}body.empty #stage{grid-row:2}#stage img.page{max-height:none;width:100%;max-width:1000px}
 #stage img{display:block;max-width:100%;max-height:calc(100vh - 150px);margin:auto}
-aside{grid-column:2;grid-row:3;border-left:1px solid #e6e6e3;display:flex;flex-direction:column;min-height:0}#status{padding:10px 14px;border-bottom:1px solid #e6e6e3;font-size:14px}#status:empty{display:none}#log{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px}
+aside{grid-column:2;grid-row:3;border-left:1px solid #e6e6e3;display:flex;flex-direction:column;min-height:0}#status{padding:10px 14px;border-bottom:1px solid #e6e6e3;font-size:14px}#status:empty{display:none}#toast{display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);padding:9px 16px;border-radius:10px;background:#111;color:#fff;font-size:13.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:center}body.empty #toast:not(:empty){display:block}#log{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px}
 #log p{margin:0 0 12px;white-space:pre-wrap}#log .me{color:#666}#log .me::before{content:"나  "}#log .ai::before{content:"튜터  ";font-weight:700}
 form{display:flex;gap:6px;padding:10px;border-top:1px solid #e6e6e3}input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border:1px solid #d0d0cc;border-radius:8px}
 h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;font-size:17px}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid #ccc}th{border-bottom:2px solid #111}
@@ -113,7 +113,7 @@ body>:not(#printSheet){display:none!important}
 </style>
 <header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" multiple hidden><button id="more">설정</button><button id="talk" hidden>대화 시작</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>다시 분석</button></header>
 <nav id="nav" aria-label="논문 탐색"><div id="tabs"></div><div id="jump"><div id="pager" hidden><button type="button" id="prevPg" aria-label="이전 쪽">◀</button><select id="pagePick" aria-label="쪽 이동"></select><button type="button" id="nextPg" aria-label="다음 쪽">▶</button></div><select id="figPick" aria-label="그림과 표 이동" hidden></select></div></nav>
-<main id="stage" tabindex="0"></main><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog>
+<main id="stage" tabindex="0"></main><div id="toast" role="status" aria-live="polite"></div><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog>
 <aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 고쳐 쓰기 사용</label><label id="voice"><input type="checkbox"> 음성 대화 사용</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
 <script>
@@ -919,14 +919,30 @@ async function syncPick(selectName) {
   if (selectName && papers.includes(selectName)) $('pick').value = selectName;
   return papers;
 }
+async function detectFileKind(file) {
+  const name = file?.name || '', type = (file?.type || '').toLowerCase();
+  if (/\.pdf$/i.test(name) || type === 'application/pdf') return 'pdf';
+  if (/\.docx$/i.test(name) || type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx';
+  if (/\.json$/i.test(name) || type === 'application/json') return 'json';
+  try {
+    const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const head = String.fromCharCode(...buf);
+    if (head.startsWith('%PDF-')) return 'pdf';
+    if (buf[0] === 0x50 && buf[1] === 0x4B) return 'docx';
+    if (/^\s*\{/.test(head)) return 'json';
+  } catch {}
+  return '';
+}
 async function importFiles(files, say = status) {
   let last = '';
   for (const x of files) try {
     say(x.name + ' 읽는 중…');
-    const p = /\.json$/i.test(x.name) ? JSON.parse(await x.text()) : /\.docx$/i.test(x.name) ? await readDocx(x, say) : /\.pdf$/i.test(x.name) ? await readPdf(x, say) : (() => { throw Error('PDF, Word(docx), JSON 파일만 올릴 수 있어요.'); })();
+    const kind = await detectFileKind(x);
+    const p = kind === 'json' ? JSON.parse(await x.text()) : kind === 'docx' ? await readDocx(x, say) : kind === 'pdf' ? await readPdf(x, say) : (() => { throw Error('PDF, Word(docx), JSON 파일만 올릴 수 있어요.'); })();
     if (p.app === 'Article Tutor 기록') { restoreMemory(p); say(p.title + ' 기록을 불러왔습니다.'); continue; }
     if (!p.context || !p.imgs) throw Error('Article Tutor 파일이 아닙니다');
     if (p.memory) { restoreMemory(p.memory, p.title); delete p.memory; }
+    say(x.name + ' 저장하는 중…');
     await store('put', p, last = p.title);
   } catch (e) { say(x.name + ': ' + e.message); return; }
   navigator.storage?.persist?.();
@@ -1128,6 +1144,7 @@ function uploadCard(onDone) {
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); run([...e.dataTransfer.files]); };
+  said.id = 'uploadNote';
   said.setAttribute('role', 'status');
   card.append(el('h2', 0, '논문 올리기'), drop, said);
   return card;
@@ -1646,8 +1663,9 @@ const detectLecture = pages => { const top = pages.slice(0, 3).map(L => joined(L
 const OCR = '이 PDF 쪽 사진의 글자를 줄마다 원문 그대로 옮긴다. 번역하거나 고치지 않는다. 읽는 순서대로: 단이 나뉘어 있으면 왼쪽 단을 위에서 아래로 다 읽은 뒤 다음 단. box_2d는 그 줄을 감싸는 [ymin, xmin, ymax, xmax]이고 쪽 전체가 0~1000이다. 그림 속 화살표 표시나 A, B 같은 글자와 쪽 가장자리에 세로로 쓰인 글(다운로드 안내 등)은 빼고, 제목, 본문, 그림과 표의 설명글, 표 칸의 글자, 쪽 머리글과 쪽 번호는 넣는다.';
 async function ocrPage(img, again = true) {
   const g = await gemini(FAST, OCR, OBJ({ lines: ARR(OBJ({ text: STR, box_2d: ARR({ type: 'NUMBER' }) })) }), [img], true).catch(e => { if (!again) throw e; return { lines: [] }; });
-  if (g.lines.length < 3 && again) return ocrPage(img, false);  // 가끔 빈 답이 온다: 한 번 더
-  const lines = g.lines.filter(l => l.box_2d?.length === 4 && l.text.trim() && l.box_2d[2] - l.box_2d[0] < (l.box_2d[3] - l.box_2d[1]) * 1.5)  // 세로 글은 뺀다
+  const rawLines = Array.isArray(g?.lines) ? g.lines : [];
+  if (rawLines.length < 3 && again) return ocrPage(img, false);  // 가끔 빈 답이 온다: 한 번 더
+  const lines = rawLines.filter(l => l.box_2d?.length === 4 && l.text?.trim() && l.box_2d[2] - l.box_2d[0] < (l.box_2d[3] - l.box_2d[1]) * 1.5)  // 세로 글은 뺀다
     .map(({ text, box_2d: [y0, x0, y1, x1] }) => [x0 / 1000, y0 / 1000, x1 / 1000, y1 / 1000, text + '\n'])
     .sort((a, b) => Math.floor(a[0] * 3 + .1) - Math.floor(b[0] * 3 + .1) || a[1] - b[1]);  // 단(세 단까지)마다 위에서 아래로. ponytail: 단을 가로지르는 넓은 글은 왼쪽 단에 붙는다
   return { lines, text: lines.map(l => l[4]).join('') };
@@ -1659,7 +1677,7 @@ async function readPdf(file, say) {
   for (let i = 1; i <= n; i++) {
     say(`${file.name} 읽는 중… ${i}/${n}쪽`);
     const page = await doc.getPage(i), v = page.getViewport({ scale: 1240 / page.getViewport({ scale: 1 }).width }), c = el('canvas'); c.width = v.width; c.height = v.height;
-    await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; imgs[`p${i}.jpg`] = c.toDataURL('image/jpeg', .85); c.width = 0;
+    await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; imgs[`p${i}.jpg`] = c.toDataURL('image/jpeg', .85); c.width = 0; c.height = 0;
     const L = []; let text = '';
     for (const t of (await page.getTextContent()).items) {
       const m = lib.Util.transform(v.transform, t.transform), h = Math.hypot(m[2], m[3]), y = (m[5] - h) / v.height;
@@ -1667,18 +1685,28 @@ async function readPdf(file, say) {
       text += t.str;
       if (t.hasEOL) text += '\n';
     }
-    if (text.trim().length < 100 && !/^\s*SLIDE\s+\d+/.test(text)) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); lines[at] = r.lines; texts[at] = r.text; }); }
+    page.cleanup?.();
+    if (text.trim().length < 100 && !/^\s*SLIDE\s+\d+/.test(text)) { const at = i - 1; scans.push(async () => { const r = await ocrPage(imgs[`p${at + 1}.jpg`]); if (r.lines.length) { lines[at] = r.lines; texts[at] = r.text; } }); }
     lines.push(L); texts.push(text);
   }
-  if (scans.length && !hasKey()) throw Error('스캔본 PDF는 설정에서 API 키를 먼저 연결해야 글자를 읽을 수 있습니다.');
-  for (let k = 0; k < scans.length; k += 4) { say(`${file.name} 스캔본 글자 읽는 중… ${Math.min(k + 4, scans.length)}/${scans.length}쪽`); await Promise.all(scans.slice(k, k + 4).map(f => f())); }  // ponytail: 4쪽씩, 한도에 걸리면 줄인다
+  const embeddedChars = texts.join('').trim().length;
+  if (scans.length) {
+    if (!hasPersonalKey()) {
+      if (embeddedChars < 100) throw Error('스캔본 PDF는 설정에서 API 키를 먼저 연결해야 글자를 읽을 수 있습니다.');
+    } else {
+      for (let k = 0; k < scans.length; k += 4) {
+        say(`${file.name} 스캔본 글자 읽는 중… ${Math.min(k + 4, scans.length)}/${scans.length}쪽`);
+        await Promise.all(scans.slice(k, k + 4).map(f => embeddedChars >= 100 ? f().catch(() => {}) : f()));
+      }
+    }
+  }
   const alias = extractAliases(lines);
   return { ...finish(file.name.replace(/\.pdf$/i, ''), n, alias, lines, imgs, texts), aliasV: 2 };
 }
 function finish(title, n, alias, lines, imgs, texts) {
   const num = k => (k[0] === 't' ? 1e3 : 0) + parseInt(k.replace(/\D/g, ''));
   for (const [k, v] of Object.entries(alias).sort((a, b) => num(a[0]) - num(b[0]))) { delete alias[k]; alias[k] = v; }  // Fig 1, 2, 3… 순서로
-  const full = texts.join('\n'); if (full.trim().length < 50 * n) throw Error('글자를 읽을 수 없습니다');
+  const full = texts.join('\n'); if (full.trim().length < Math.min(120, 15 * n)) throw Error('글자를 읽을 수 없습니다');
   const lecture = detectLecture(lines), sourceName = lecture ? '강의록' : '논문';
   const count = {}; for (const w of full.match(/\b(?:[A-Z]{2,6}|[A-Z][a-z]+-[A-Z][a-z]+|[a-z]{9,})\b/g) || []) count[w] = (count[w] || 0) + 1;
   return { title: title.normalize('NFC'), pages: n, lecture, alias, lines, imgs, vocab: Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 90),
@@ -2425,7 +2453,7 @@ function quickShow(t) {
   const k = n[m[2].toLowerCase()] || +m[2], table = /표|테이블|table/i.test(m[1]);
   return show(table ? 'table' + k : k === 1 && !P.pages ? 'fig1' + (m[3] || 'a').toLowerCase() : 'fig' + k);
 }
-const status = t => $('status').textContent = t;
+const status = t => { $('status').textContent = t; const toast = $('toast'); if (toast) toast.textContent = t; const up = $('uploadNote'); if (up && document.body.classList.contains('empty')) up.textContent = t; };
 function say(who, text) {
   if (!bubble[who]) { bubble[who] = el('p', who); $('log').append(bubble[who]); if (who === 'me') moved = false; sheetUp(true); }
   bubble[who].textContent += text; toEnd();
@@ -2723,7 +2751,8 @@ async function guide(name, force = false) {
 // 맥: PDF를 올리면 바로 읽고, 소개와 쉬운 설명까지 만들어 띄운다.
 async function upload(files) {
   for (const f of files) {
-    const docx = /\.docx$/i.test(f.name); if (!docx && !/\.pdf$/i.test(f.name)) { status(f.name + ': PDF나 Word(docx)만 올릴 수 있어요.'); continue; }
+    const kind = await detectFileKind(f), docx = kind === 'docx';
+    if (!docx && kind !== 'pdf') { status(f.name + ': PDF나 Word(docx)만 올릴 수 있어요.'); continue; }
     status(f.name + ' 읽는 중…');
     let body = f; if (docx) try { body = JSON.stringify(await readDocx(f, status)); } catch (e) { status(f.name + ': ' + e.message); continue; }  // docx는 브라우저에서 쪽 그림으로 그려 보낸다
     const r = await fetch((docx ? '/import/' : '/upload/') + encodeURIComponent(f.name.replace(/\.docx$/i, '').normalize('NFC')), { method: 'POST', body }), j = await r.json().catch(() => ({}));
