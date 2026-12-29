@@ -1353,7 +1353,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
     const allKo = {};
     for (let i = 1; i <= P.pages; i++) {
       try {
-        for (const [k, v] of Object.entries(JSON.parse(localStorage[`ko:${P.title}:${i}`] || '{}'))) if (validKo(k, v)) allKo[k] = v;
+        for (const [k, v] of Object.entries(JSON.parse(localStorage[`ko:${P.title}:${i}`] || '{}'))) if (v === META_TAG || validKo(k, v)) allKo[k] = v;
       } catch {}
     }
     const inserted = new Set();
@@ -1379,7 +1379,9 @@ async function collectExportItems(forWord = false, say = () => {}) {
         const txt = T(p);
         if (!txt) continue;
         if (p.head) { items.push({ type: 'h3', text: txt }); continue; }
-        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: validKo(x, t) ? english(t) : '' }; });
+        const cs = chunks(txt);
+        if (!p.cap && !CAP.test(txt) && cs.length && cs.every(x => (have[x] || allKo[x]) === META_TAG)) continue;
+        const segs = cs.map(x => { const t = have[x] || allKo[x]; return { en: x, ko: validKo(x, t) ? english(t) : '' }; });
         items.push({ type: 'para', cap: Boolean(p.cap || CAP.test(txt)), segs });
         for (const [k, [, prefix]] of here) {
           if (prefix && txt.startsWith(prefix)) pushAlias(k, have);
@@ -2021,7 +2023,7 @@ const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For persona
 const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|Korean J Radiol\b|The Korean Society of Radiology\b|[\w .&-]{0,50}\b(19|20)\d\d\s*;\s*\d+(?:\(\d+\))?\s*:\s*[eE\d\s–-]+\.?$|\d{4}[–-]\d{3}[\dX]\/|©|Copyright\s*(?:©|\(c\))|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|CME\s+FEATURE\b|LEARNING\s+OBJECTIVES?\b|FOR\s+TEST\s+\d+\b|After\s+reading\s+this\b|See\s+accompanying\s+test\b|For this journal-based\b|This is an Open[- ]Access article\b|Creative Commons\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Address reprint requests\b|Corresponding author\s*:|Correspondence(?: to)?\s*:|[•·]?\s*(?:E-?mail|Tel|Fax|Phone)\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|\/[a-z0-9._/-]+$|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
 const BACK_HEAD = /^\s*(?:references|bibliography|author\s+affiliations?|affiliations?|disclosures?(?:\s+of\s+conflicts?\s+of\s+interest)?|conflicts?\s+of\s+interest|funding|acknowledgments?|acknowledgements?|grant\s+support|author\s+contributions?|correspondence)\s*:?$/i;
 const BODY_HEAD = /^\s*(?:abstract|introduction|background|methods?|materials?\s+and\s+methods?|results?|discussion|conclusions?)\s*:?$/i;
-const AFFIL_LINE = /^\d{1,2}\s+.*?\b(?:Hospital|University|Institute|Medical\s+Cent(?:er|re)|Health\s+Science|College\s+of\s+Medicine|Clinic|Cancer\s+Cent(?:er|re)|School\s+of\s+Medicine|Research\s+Cent(?:er|re)|Department\s+of|Division\s+of|Faculty\s+of)\b/i;
+const AFFIL_LINE = /(?:^|;\s*)\d{1,2}\s*(?:Department|Division|Section|Institute|School|College|Hospital|University|Medical\s+Cent(?:er|re)|Center|Clinic|Faculty|Research\s+Cent(?:er|re))\b|^\d{1,2}\s+.*?\b(?:Hospital|University|Institute|Medical\s+Cent(?:er|re)|Health\s+Science|College\s+of\s+Medicine|Clinic|Cancer\s+Cent(?:er|re)|School\s+of\s+Medicine|Research\s+Cent(?:er|re)|Department\s+of|Division\s+of|Faculty\s+of)\b/i;
 const REF_LINE = /^\d{1,3}\.\s+[A-Z][\w'’.-]+(?:\s+[A-Za-z'’.-]+){0,3}\s+[A-Z]{1,3}\b.*?\b(?:19|20)\d\d\s*[;:(]/;
 const REF_AUTHOR = /^\d{1,3}\.\s+[A-Z][a-z'’-]+(?:\s+[A-Za-z'’-]+){0,2}\s+[A-Z]{1,3}\s*,\s*(?:[A-Z][a-z'’-]+(?:\s+[A-Za-z'’-]+){0,2}\s+[A-Z]{1,3}\b|et\s+al\b)/;
 const REF_SINGLE = /^\d{1,3}\.\s+[A-Z][a-z'’-]+(?:\s+[A-Za-z'’-]+){0,2}\s+[A-Z]{1,3}\.\s+[A-Z]/;
@@ -2127,18 +2129,20 @@ function flow(lines, starts = [], skipBoxes = [], afterRef = false) {  // starts
   const L = joined(lines).filter(l => !inSkip(l)).sort((a, b) => col(a) - col(b) || a[1] - b[1]);
   const rows = L.map(l => [...l.slice(0, 4), l[4].normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\u00ad\s+(?=\S)/g, '').replace(/[ \t\u00a0]{2,}/g, ' ').replace(/\s+$/, '')]).filter(l => l[4].trim() && !(l[1] < .062 || (l[1] < .066 || l[1] > .93) && l[4].length < 70)); if (rows.length < (skipBoxes.length ? 2 : 5)) return null;  // 쪽 머리글과 쪽 번호는 뺀다
   const width = rows.map(l => l[2] - l[0]).sort((a, b) => a - b)[rows.length >> 1], high = rows.map(l => l[3] - l[1]).sort((a, b) => a - b)[rows.length >> 1];
+  const first = lines === P.lines?.[0];
   const d = el('div', 'flow src'); let p = null;
   rows.forEach((l, i) => {
     const start = starts.some(s => Math.abs(s[1] - l[1]) < .003 && !(Math.abs(s[2] - l[0]) > .05)), prev = rows[i - 1], head = start && l[4].length < 45 && !/[.,;]$/.test(l[4]) || l[4].length < 60 && !/[.,;:]$/.test(l[4]) && !/^[a-z]/.test(l[4]) && !/^[a-z(]/.test(rows[i + 1]?.[4] || '') && l[2] - l[0] < width * .6 && (l[3] - l[1] > high * 1.15 || /^[A-Z][A-Z ]+$|^(abstract|introduction|methods?|results|discussion|conclusions?|references)$/i.test(l[4].trim()));
     const more = p?.head && !start && l[4].length < 45 && !/[.,;:]$/.test(l[4]) && l[1] - prev[3] < high * 1.1 && (/\([^)]*$|\b(and|of|with|the|in|for|to|or)$/i.test(p.textContent.trim()) || Math.abs((l[3] - l[1]) - (prev[3] - prev[1])) < high * .2 && (l[3] - l[1]) > high * 1.12 || p.start && /^(\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or)( (\(?[A-Z][\w-]*\)?|and|of|with|the|in|for|to|or))*$/.test(l[4].trim()));  // 두 줄로 꺾인 단락 제목
-    const fresh = !more && (!p || head || start || p.head || prev[2] - prev[0] < width * .8 && !/^[a-z]/.test(l[4]) || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02);
+    const sizeJump = first && prev && Math.abs((l[3] - l[1]) - (prev[3] - prev[1])) > high * .28;
+    const fresh = !more && (!p || head || start || p.head || sizeJump || prev[2] - prev[0] < width * .8 && !/^[a-z]/.test(l[4]) || l[1] - prev[3] > high * .9 || l[1] < prev[1] - .02);
     if (fresh) { p = el('p', head ? 'hd' : ''); p.ys = []; p.xs = []; p.head = head; p.start = start; d.append(p); p.textContent = l[4]; }
     else p.textContent = glue(p.textContent, l[4]);
     p.ys.push(l[1]); p.xs.push(l[0]);
   });
-  // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드, 참고문헌(References)은 보조 글꼴(.meta)로 표시하고 번역하지 않는다
-  const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
-  const isMeta = t => META.test(t) || AFFIL_LINE.test(t) || isRef(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /creativecommons\.org\/licenses|\bCreative Commons\b|\bAll rights reserved\.?$|\b(?:p?ISSN|eISSN)\s*[:.]?\s*\d{4}[–-]\d{3}[\dX]|orcid\.org\/|\bTel\s*:.*\bFax\s*:/i.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\d*\b/.test(t) && (t.length < 120 || /[•·]/.test(t)));
+  // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드, 연구비, 참고문헌(References)은 보조 글꼴(.meta)로 표시하고 번역하지 않는다
+  const ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
+  const isMeta = t => META.test(t) || AFFIL_LINE.test(t) || isRef(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /creativecommons\.org\/licenses|\bCreative Commons\b|\bAll rights reserved\.?$|\b(?:p?ISSN|eISSN)\s*[:.]?\s*\d{4}[–-]\d{3}[\dX]|orcid\.org\/|\bTel\s*:.*\bFax\s*:|\bThis (?:research|study|work|article|project|investigation|paper) was (?:supported|funded)\b|\b(?:supported|funded) (?:in part )?by\b.*?\b(?:Grant|Fund|Foundation|Ministry|Institute|Hospital|University|Council|Agency|Program|National)\b|\bResearch Fund(?:ing)?\s*(?:No\.?|#)|\bGrant\s*(?:No\.?|Number|#)\s*[:.]?\s*[\w-]|\bNRF-\d/i.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\d*\b/.test(t) && (t.length < 240 || /[•·]/.test(t)));
   const refIdx = !first ? ps.reduce((a, p, idx) => ((isRef(T(p)) || REF_SINGLE.test(T(p))) && a.push(idx), a), []) : [];
   const refTailAt = refIdx.length >= 2 ? refIdx[0] : Infinity;
   const seenMeta = new Set();
@@ -2191,8 +2195,10 @@ const chunks = t => t.split(SENT).filter(x => x.trim()).reduce((a, x) => (a.leng
 const sents = d => [...d.children].filter(p => p.tagName === 'P' && !p.head && !p.meta && !p.classList.contains('meta')).flatMap(p => chunks(p.textContent));
 const sameText = (a, b) => !b || a.toLowerCase().replace(/[^a-z0-9가-힣]/g, '') === b.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
 const hasKo = s => /[가-힣]/.test(s || '');
+const META_TAG = '[[META]]';
+const isMetaTag = s => /^\[\[META\]\]$/i.test((s || '').trim());
 const validKo = (en, ko) => {
-  if (!ko || sameText(en, ko)) return false;
+  if (!ko || isMetaTag(ko) || sameText(en, ko)) return false;
   const koChars = (ko.match(/[가-힣]/g) || []).length;
   if (!koChars) return false;
   // "English ... 이다." 처럼 영어 원문 끝에 어미만 슬쩍 붙인 가짜 번역 차단
@@ -2204,7 +2210,7 @@ const validKo = (en, ko) => {
   return true;
 };
 const needsKo = (x, have) => {
-  if (validKo(x, have[x])) return false;
+  if (isMetaTag(have[x]) || validKo(x, have[x])) return false;
   if ((x.match(/[가-힣]/g) || []).length >= x.length * .2) return false;
   if (!/[A-Za-z]{2,}/.test(x)) return false;
   if (/^(?:\/[\w./-]+|https?:\/\/\S+|www\.\S+)$/i.test(x.trim())) return false;
@@ -2221,7 +2227,8 @@ const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순�
    - 좋은 예: "MDCT의 기술적 발전으로 수술 후 위에서 예상되는 해부학적 변화와 수술 후 합병증을 정확하게 평가할 수 있게 되었다(7-14)."
 3. 문장 구조·동사·조사·전치사·수식어·일반 어휘(performed, revealed, compared, significantly higher, shows, extending, arrow, white, anterior 등)는 반드시 자연스러운 한국어로 번역하며, 절대 영어 원문을 그대로 복사하거나 끝에 '이다.'만 붙여 반환하지 않는다.
 4. Figure/Table 캡션과 명사구 제목도 동일한 의료진 혼용체로 자연스럽게 번역한다.
-5. 해설을 덧붙이지 않으며 숫자·기호·참고문헌 번호는 유지한다. 오직 순수 저자 이름 목록만 그대로 둔다.\n`;
+5. 해설을 덧붙이지 않으며 숫자·기호·참고문헌 번호는 유지한다.
+6. 문맥상 본문 의학 내용이 전혀 아닌 순수 논문 메타데이터(저자 목록·소속 기관·연구비/사사/funding/grant·교신저자·이메일/전화·저작권/Open Access 라이선스·이해상충/disclosure·접수/게재일·저널 서지정보·참고문헌·CME 안내)라면 번역하지 말고 정확히 "[[META]]"만 반환한다. 의학 본문·초록·그림/표 설명글은 절대 "[[META]]"로 처리하지 않는다.\n`;
 function applyKo(d, have) {
   if (!d.isConnected || !Object.keys(have).length) return;
   const st = $('stage'), top = [...d.children].find(p => p.getBoundingClientRect().bottom > st.getBoundingClientRect().top), was = top?.getBoundingClientRect().top;
@@ -2229,6 +2236,10 @@ function applyKo(d, have) {
     if (p.tagName !== 'P' || p.head || p.meta || p.classList.contains('meta')) continue;
     const orig = p.dataset.orig || p.textContent;
     const cs = chunks(orig);
+    if (!p.cap && !p.classList.contains('capt') && cs.length && cs.every(x => isMetaTag(have[x]))) {
+      p.meta = true; p.className = 'meta'; p.textContent = orig;
+      continue;
+    }
     if (!cs.some(x => validKo(x, have[x]))) continue;
     if (p.querySelector('.ko') && cs.every((x, i) => {
       const k = p.querySelectorAll('.ko')[i]?.textContent || '';
@@ -2255,15 +2266,16 @@ async function translateChunks(need, have, key, onPart) {
     const missed = [];
     part.forEach((x, j) => {
       const v = String(g.ko?.[j] || '').trim();
-      if (validKo(x, v)) have[x] = v;
+      if (isMetaTag(v)) have[x] = META_TAG;
+      else if (validKo(x, v)) have[x] = v;
       else missed.push(x);
     });
     save();
     if (missed.length) {
       try {
-        const retryPrompt = KO_PROMPT + '주의: 아래 항목들은 앞서 영어로만 반환되었다. Figure/Table 캡션과 명사구도 예외 없이 반드시 한글이 포함된 한국어로 번역하라.\n';
+        const retryPrompt = KO_PROMPT + '주의: 아래 항목들은 앞서 영어로만 반환되었다. 본문·Figure/Table 캡션·명사구는 반드시 한글이 포함된 한국어로 번역하고, 순수 메타데이터(저자·소속·연구비·저작권·참고문헌)만 "[[META]]"로 반환하라.\n';
         const g2 = await gemini(FAST, retryPrompt + JSON.stringify(missed), OBJ({ ko: ARR(STR) }));
-        missed.forEach((x, j) => { const v = String(g2.ko?.[j] || '').trim(); if (validKo(x, v)) have[x] = v; });
+        missed.forEach((x, j) => { const v = String(g2.ko?.[j] || '').trim(); if (isMetaTag(v)) have[x] = META_TAG; else if (validKo(x, v)) have[x] = v; });
         save();
       } catch {}
     }
