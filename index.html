@@ -19,7 +19,7 @@ button.ghost{border-color:#ddd;color:#555}button.danger{color:#b42318;border-col
 #pagePick{font-size:13.5px;padding:5px 8px;max-width:118px;background:#fff;font-weight:500}
 #stage{overflow:auto;padding:20px 28px;grid-column:1;grid-row:3}body.empty #stage{grid-row:2}#stage img.page{max-height:none;width:100%;max-width:1000px}
 #stage img{display:block;max-width:100%;max-height:calc(100vh - 150px);margin:auto}
-aside{grid-column:2;grid-row:3;border-left:1px solid #e6e6e3;display:flex;flex-direction:column;min-height:0}#status{padding:10px 14px;border-bottom:1px solid #e6e6e3;font-size:14px}#status:empty{display:none}#toast{display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);padding:9px 16px;border-radius:10px;background:#111;color:#fff;font-size:13.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:center}body.empty #toast:not(:empty){display:block}#log{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px}
+aside{grid-column:2;grid-row:3;border-left:1px solid #e6e6e3;display:flex;flex-direction:column;min-height:0}#status{padding:10px 14px;border-bottom:1px solid #e6e6e3;font-size:14px}#status:empty{display:none}#toast{display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);padding:9px 16px;border-radius:10px;background:#111;color:#fff;font-size:13.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18);text-align:center}body.empty #toast:not(:empty),#toast.show:not(:empty){display:block}#file{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}#log{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px}
 #log p{margin:0 0 12px;white-space:pre-wrap}#log .me{color:#666}#log .me::before{content:"나  "}#log .ai::before{content:"튜터  ";font-weight:700}
 form{display:flex;gap:6px;padding:10px;border-top:1px solid #e6e6e3}input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border:1px solid #d0d0cc;border-radius:8px}
 h2{font-size:20px;margin:26px 0 10px}table{border-collapse:collapse;width:100%;font-size:17px}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid #ccc}th{border-bottom:2px solid #111}
@@ -111,7 +111,7 @@ body>:not(#printSheet){display:none!important}
 #printSheet th{background:#f3f3f1;font-weight:700}
 }
 </style>
-<header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" accept=".pdf,.docx,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json" multiple hidden><button id="more">설정</button><button id="talk" hidden>대화 시작</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>다시 분석</button></header>
+<header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" multiple><button id="more">설정</button><button id="talk" hidden>대화 시작</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>다시 분석</button></header>
 <nav id="nav" aria-label="논문 탐색"><div id="tabs"></div><div id="jump"><div id="pager" hidden><button type="button" id="prevPg" aria-label="이전 쪽">◀</button><select id="pagePick" aria-label="쪽 이동"></select><button type="button" id="nextPg" aria-label="다음 쪽">▶</button></div><select id="figPick" aria-label="그림과 표 이동" hidden></select></div></nav>
 <main id="stage" tabindex="0"></main><div id="toast" role="status" aria-live="polite"></div><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog>
 <aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 고쳐 쓰기 사용</label><label id="voice"><input type="checkbox"> 음성 대화 사용</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
@@ -925,31 +925,41 @@ async function detectFileKind(file) {
   if (/\.docx$/i.test(name) || type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx';
   if (/\.json$/i.test(name) || type === 'application/json') return 'json';
   try {
-    const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const buf = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
     const head = String.fromCharCode(...buf);
-    if (head.startsWith('%PDF-')) return 'pdf';
+    if (head.includes('%PDF-')) return 'pdf';
     if (buf[0] === 0x50 && buf[1] === 0x4B) return 'docx';
     if (/^\s*\{/.test(head)) return 'json';
   } catch {}
   return '';
 }
 async function importFiles(files, say = status) {
+  const toast = $('toast');
+  const tell = m => { say(m); if (toast) { toast.textContent = m; toast.classList.toggle('show', Boolean(m)); } };
   let last = '';
-  for (const x of files) try {
-    say(x.name + ' 읽는 중…');
-    const kind = await detectFileKind(x);
-    const p = kind === 'json' ? JSON.parse(await x.text()) : kind === 'docx' ? await readDocx(x, say) : kind === 'pdf' ? await readPdf(x, say) : (() => { throw Error('PDF, Word(docx), JSON 파일만 올릴 수 있어요.'); })();
-    if (p.app === 'Article Tutor 기록') { restoreMemory(p); say(p.title + ' 기록을 불러왔습니다.'); continue; }
-    if (!p.context || !p.imgs) throw Error('Article Tutor 파일이 아닙니다');
-    if (p.memory) { restoreMemory(p.memory, p.title); delete p.memory; }
-    say(x.name + ' 저장하는 중…');
-    await store('put', p, last = p.title);
-  } catch (e) { say(x.name + ': ' + e.message); return; }
-  navigator.storage?.persist?.();
-  if (!last) return;
-  localStorage.paper = last;
-  await syncPick(last);
-  await open_(last);
+  try {
+    for (const x of files) {
+      tell(x.name + ' 읽는 중…');
+      if (!x.size) throw Error('파일이 비어 있습니다(0바이트). Google Drive 파일이라면 먼저 기기("파일" 앱)에 내려받은 뒤 선택해 주세요.');
+      const kind = await detectFileKind(x);
+      const p = kind === 'json' ? JSON.parse(await x.text()) : kind === 'docx' ? await readDocx(x, tell) : kind === 'pdf' ? await readPdf(x, tell) : (() => { throw Error('PDF, Word(docx), JSON 파일만 올릴 수 있어요.'); })();
+      if (p.app === 'Article Tutor 기록') { restoreMemory(p); tell(p.title + ' 기록을 불러왔습니다.'); continue; }
+      if (!p.context || !p.imgs) throw Error('Article Tutor 파일이 아닙니다');
+      if (p.memory) { restoreMemory(p.memory, p.title); delete p.memory; }
+      tell(x.name + ' 저장하는 중…');
+      await store('put', p, last = p.title);
+    }
+    navigator.storage?.persist?.();
+    if (!last) return;
+    localStorage.paper = last;
+    await syncPick(last);
+    await open_(last);
+    if (toast) toast.classList.remove('show');
+  } catch (e) {
+    tell((files[0]?.name ? files[0].name + ': ' : '') + (e?.message || e));
+  } finally {
+    try { $('file').value = ''; } catch {}
+  }
 }
 async function openSample(say = status) {
   try {
@@ -1140,7 +1150,7 @@ function uploadCard(onDone) {
   const btn = el('button', 'on', '＋ PDF · Word(docx) 파일 고르기'); btn.type = 'button';
   drop.append(btn, el('p', 0, '또는 여기로 논문·강의록 파일을 끌어다 놓으세요 (PDF, Word, 백업 JSON)'));
   const run = files => { if (!files?.length) return; requireApiForUpload(files, () => (SOLO ? importFiles(files, m => { said.textContent = m; }) : upload(files)).then(onDone)); };
-  drop.onclick = () => requireApiForUpload(null, () => $('file').click());
+  drop.onclick = () => requireApiForUpload(null, openPicker);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); run([...e.dataTransfer.files]); };
@@ -2762,8 +2772,9 @@ async function upload(files) {
   }
 }
 $('brand').onclick = () => welcome();
-$('add').onclick = () => requireApiForUpload(null, () => $('file').click());
-$('file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; requireApiForUpload(fs, () => SOLO ? importFiles(fs) : upload(fs)); };
+function openPicker() { const f = $('file'); f.value = ''; f.click(); }
+$('add').onclick = () => requireApiForUpload(null, openPicker);
+$('file').onchange = e => { const fs = [...(e.target.files || [])]; if (!fs.length) return; requireApiForUpload(fs, () => SOLO ? importFiles(fs) : upload(fs)); };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.target.closest?.('.dropzone')) return; if (e.dataTransfer.files.length) { const fs = [...e.dataTransfer.files]; requireApiForUpload(fs, () => SOLO ? importFiles(fs) : upload(fs)); } });
 (async () => {
