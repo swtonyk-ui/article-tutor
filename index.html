@@ -532,14 +532,16 @@ function parseJsonText(raw, asIs) {
   return obj;
 }
 // 모델이 규칙을 어기고 쓴 한글 의학 용어를 영어로 바꾼다. 세 번째 값은 끝소리(v 모음, c 받침, l ㄹ)로, 조사를 맞추는 데 쓴다. 긴 말을 앞에 둔다.
-const TERMS = `복강 내 출혈 hemoperitoneum c|복강내 출혈 hemoperitoneum c|혈복강 hemoperitoneum c|파수꾼 혈전 징후 sentinel_clot_sign c|감시 혈전 징후 sentinel_clot_sign c|혈관 외 유출 extravasation c|혈관외유출 extravasation c|조기 중재술 early_intervention c|중재적 시술 interventional_procedure v|중재술 intervention c|색전술 embolization c|혈관 조영술 angiography v|혈관조영술 angiography v|조영 증강 contrast_enhancement v|조영증강 contrast_enhancement v|감쇠 계수 attenuation c|감쇠계수 attenuation c|감쇠값 attenuation c|감쇠도 attenuation c|헤마토크리트 hematocrit c|헤마토크릿 hematocrit c|가성동맥류 pseudoaneurysm c|동정맥루 AV_fistula v|비외상성 nontraumatic v|외상성 traumatic v|출혈원 bleeding_source v|혈종 hematoma v|열상 laceration c|복막강 peritoneal_cavity v|후복막강 retroperitoneum c|후복막 retroperitoneum c|간실질 hepatic_parenchyma v|신실질 renal_parenchyma v|간문맥 portal_vein c|하대정맥 IVC v|장간막 mesentery v|흉수 pleural_effusion c|기흉 pneumothorax v|혈흉 hemothorax v|견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_joint c|관절연골 articular_cartilage v|관절낭 joint_capsule l|관절면 articular_surface v|신뢰구간 confidence_interval l|재탈구 redislocation c|탈구 dislocation c|장폐색 bowel_obstruction c|소장 폐쇄 small_bowel_obstruction c|위절제술 gastrectomy v|좌하복부 left_lower_quadrant v|우하복부 right_lower_quadrant v|좌상복부 left_upper_quadrant v|우상복부 right_upper_quadrant v|단순 복부 방사선 사진 abdominal_radiograph v|단순 복부 촬영 abdominal_radiograph v|복부 단순 촬영 abdominal_radiograph v|소장 small_bowel l|대장 large_bowel l|유착 adhesion c|병변 lesion c|종괴 mass v|음영 결손 filling_defect v|저음영 low_attenuation c|고에코 hyperechoic c|저에코 hypoechoic c|무에코 anechoic c|후방음향그림자 posterior_acoustic_shadow v|후방 음향 그림자 posterior_acoustic_shadow v|후방 음영 posterior_acoustic_shadow v|음향 그림자 acoustic_shadow v|내강 lumen c|위장관 gastrointestinal_tract v|고음영 high_attenuation c|골절 fracture v|연골 cartilage v|인대 ligament v|상완골 humerus v|견갑골 scapula v|대퇴골 femur v|경골 tibia v|횡단면 axial_plane c|관상면 coronal_plane c|시상면 sagittal_plane c|석회화 calcification c|부종 edema v|괴사 necrosis v|협착 stenosis v|폐색 obstruction c|폐쇄 obstruction c`
+const TERMS = `다중검출기 전산화단층촬영 MDCT v|다중 검출기 전산화 단층촬영 MDCT v|다중검출기 전산화 단층촬영 MDCT v|전산화단층촬영 CT v|전산화 단층촬영 CT v|단단 문합술 end-to-end_anastomosis v|단단문합술 end-to-end_anastomosis v|측측 문합술 side-to-side_anastomosis v|측측문합술 side-to-side_anastomosis v|단측 문합술 end-to-side_anastomosis v|단측문합술 end-to-side_anastomosis v|위공장 문합술 gastrojejunal_anastomosis v|위공장문합술 gastrojejunal_anastomosis v|위십이지장 문합술 gastroduodenal_anastomosis v|위십이지장문합술 gastroduodenal_anastomosis v|식도공장 문합술 esophagojejunal_anastomosis v|식도공장문합술 esophagojejunal_anastomosis v|림프절 청파술 lymphadenectomy v|림프절청파술 lymphadenectomy v|림프절 곽청술 lymphadenectomy v|림프절곽청술 lymphadenectomy v|림프절 절제술 lymphadenectomy v|림프절절제술 lymphadenectomy v|구심성 고리 afferent_loop v|원심성 고리 efferent_loop v|동연동성 isoperistaltic v|역연동성 antiperistaltic v|소만 측 lesser_curvature v|소만부 lesser_curvature v|대만 측 greater_curvature v|대만부 greater_curvature v|소망 lesser_omentum c|대망 greater_omentum c|잔위 remnant_stomach v|공장 고리 jejunal_loop v|공장 루프 jejunal_loop v|문합부 anastomosis_site v|문합술 anastomosis v|원위부 위절제술 distal_gastrectomy v|근위부 위절제술 proximal_gastrectomy v|위아전절제술 subtotal_gastrectomy v|위전절제술 total_gastrectomy v|복강 내 출혈 hemoperitoneum c|복강내 출혈 hemoperitoneum c|혈복강 hemoperitoneum c|파수꾼 혈전 징후 sentinel_clot_sign c|감시 혈전 징후 sentinel_clot_sign c|혈관 외 유출 extravasation c|혈관외유출 extravasation c|조기 중재술 early_intervention c|중재적 시술 interventional_procedure v|중재술 intervention c|색전술 embolization c|혈관 조영술 angiography v|혈관조영술 angiography v|조영 증강 contrast_enhancement v|조영증강 contrast_enhancement v|감쇠 계수 attenuation c|감쇠계수 attenuation c|감쇠값 attenuation c|감쇠도 attenuation c|헤마토크리트 hematocrit c|헤마토크릿 hematocrit c|가성동맥류 pseudoaneurysm c|동정맥루 AV_fistula v|비외상성 nontraumatic v|외상성 traumatic v|출혈원 bleeding_source v|혈종 hematoma v|열상 laceration c|복막강 peritoneal_cavity v|후복막강 retroperitoneum c|후복막 retroperitoneum c|간실질 hepatic_parenchyma v|신실질 renal_parenchyma v|간문맥 portal_vein c|하대정맥 IVC v|장간막 mesentery v|흉수 pleural_effusion c|기흉 pneumothorax v|혈흉 hemothorax v|견관절 shoulder_joint c|슬관절 knee_joint c|고관절 hip_joint c|관절연골 articular_cartilage v|관절낭 joint_capsule l|관절면 articular_surface v|신뢰구간 confidence_interval l|재탈구 redislocation c|탈구 dislocation c|장폐색 bowel_obstruction c|소장 폐쇄 small_bowel_obstruction c|위절제술 gastrectomy v|좌하복부 left_lower_quadrant v|우하복부 right_lower_quadrant v|좌상복부 left_upper_quadrant v|우상복부 right_upper_quadrant v|단순 복부 방사선 사진 abdominal_radiograph v|단순 복부 촬영 abdominal_radiograph v|복부 단순 촬영 abdominal_radiograph v|유착 adhesion c|병변 lesion c|종괴 mass v|음영 결손 filling_defect v|저음영 low_attenuation c|고에코 hyperechoic c|저에코 hypoechoic c|무에코 anechoic c|후방음향그림자 posterior_acoustic_shadow v|후방 음향 그림자 posterior_acoustic_shadow v|후방 음영 posterior_acoustic_shadow v|음향 그림자 acoustic_shadow v|내강 lumen c|위장관 gastrointestinal_tract v|고음영 high_attenuation c|골절 fracture v|연골 cartilage v|인대 ligament v|상완골 humerus v|견갑골 scapula v|대퇴골 femur v|경골 tibia v|횡단면 axial_plane c|관상면 coronal_plane c|시상면 sagittal_plane c|석회화 calcification c|부종 edema v|괴사 necrosis v|협착 stenosis v|폐색 obstruction c|폐쇄 obstruction c`
   .split('|').map(x => /^(.+) (\S+) ([vcl])$/.exec(x)).map(([, ko, en, end]) => {
     const word = en.replace(/_/g, ' '), esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return [RegExp(`(?<![가-힣])${ko}(?:\\s*\\(${esc}\\))?(?:(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])|(?=에|의|도|만|부|이나|이며|이고|입니다|[^가-힣]|$))`, 'gi'), word, end];
+    const dup = word === 'MDCT' ? `(?:${esc}|CT)` : esc;
+    return [RegExp(`(?<![가-힣])${ko}(?:\\s*\\(${dup}\\))?(?:(은|는|이|가|을|를|과|와|으로|로)(?![가-힣])|(?=에|의|도|만|부|이나|이며|이고|입니다|[^가-힣]|$))`, 'gi'), word, end];
   });
 const english = s => {
   if (!s || !/[가-힣]/.test(s)) return s;
   let out = s
+    .replace(/\bmultidetector computed tomography(?:\s*\((?:MD)?CT\))?/gi, 'MDCT')
     .replace(/\bcomputed tomography(?:\s*\(CT\))?/gi, 'CT')
     .replace(/\bmagnetic resonance imaging(?:\s*\(MRI\))?/gi, 'MRI');
   return TERMS.reduce((t, [re, en, end]) => t.replace(re, (_, j) => { const pair = ['은는', '이가', '을를', '과와'].find(p => j && p.includes(j)); return en + (!j ? '' : pair ? pair[end === 'v' ? 1 : 0] : end === 'c' ? '으로' : '로'); }), out);
@@ -1361,7 +1363,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
       const imgUrl = cropCache.get(k);
       const cl = caps[k] || [];
       if (!imgUrl && !cl.length) return;
-      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => { const t = have[x] || allKo[x]; return validKo(x, t) ? t : ''; }).filter(Boolean).join(' ') }));
+      const capSegs = cl.map(c => ({ en: c, ko: chunks(c).map(x => { const t = have[x] || allKo[x]; return validKo(x, t) ? english(t) : ''; }).filter(Boolean).join(' ') }));
       items.push({ type: 'fig', label: k.replace('fig', 'Fig ').replace('table', 'Table '), img: imgUrl, capSegs });
     };
     for (let n = 1; n <= P.pages; n++) {
@@ -1377,7 +1379,7 @@ async function collectExportItems(forWord = false, say = () => {}) {
         const txt = T(p);
         if (!txt) continue;
         if (p.head) { items.push({ type: 'h3', text: txt }); continue; }
-        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: validKo(x, t) ? t : '' }; });
+        const segs = chunks(txt).map(x => { const t = have[x] || allKo[x]; return { en: x, ko: validKo(x, t) ? english(t) : '' }; });
         items.push({ type: 'para', cap: Boolean(p.cap || CAP.test(txt)), segs });
         for (const [k, [, prefix]] of here) {
           if (prefix && txt.startsWith(prefix)) pushAlias(k, have);
@@ -1592,6 +1594,8 @@ async function reanalyzePaper(noteEl) {
     P.aliasV = 2;
   }
   placed.delete(P);
+  refStartCache.delete(P);
+  for (const k of Object.keys(localStorage)) if (k.startsWith('ko:' + P.title + ':')) localStorage.removeItem(k);
   if (SOLO) await store('put', P, P.title).catch(() => {});
   drawTabs();
   setHome(null);
@@ -2014,7 +2018,7 @@ function cropped(page, L, k, y, letter, pgNum) {
 }
 // 쪽의 글줄을 문단으로 다시 묶는다. 짧게 끝난 줄, 줄 간격이 벌어진 곳, 제목 같은 줄에서 문단을 나눈다.
 const NOISE = /^(?:([A-H]\s*){1,4}|[A-Z]|\d{1,2}|Downloaded from\b.*|For personal use only.*|This article is available.*)$/i;
-const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|[\w .&-]{0,50}\b(19|20)\d\d\s*;\s*\d+(?:\(\d+\))?\s*:\s*[eE\d\s–-]+\.?$|\d{4}[–-]\d{3}[\dX]\/|©|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|CME\s+FEATURE\b|LEARNING\s+OBJECTIVES?\b|FOR\s+TEST\s+\d+\b|After\s+reading\s+this\b|See\s+accompanying\s+test\b|For this journal-based\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Correspondence(?: to)?\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|\/[a-z0-9._/-]+$|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
+const META = /^(?:AJR\b|RadioGraphics\b|Radiology\b|Korean J Radiol\b|The Korean Society of Radiology\b|[\w .&-]{0,50}\b(19|20)\d\d\s*;\s*\d+(?:\(\d+\))?\s*:\s*[eE\d\s–-]+\.?$|\d{4}[–-]\d{3}[\dX]\/|©|Copyright\s*(?:©|\(c\))|DOI\b|https?:\/\/doi\.org|10\.\d{4,9}\/|Published online\b|Content Codes?\s*:|(?:Received|Revised|Revision requested|Accepted)\s*(?::|for publication|on\b|\d|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|Keywords?\s*[:—–-]|Abbreviations?\s*:|SA-CME\b|CME\s+FEATURE\b|LEARNING\s+OBJECTIVES?\b|FOR\s+TEST\s+\d+\b|After\s+reading\s+this\b|See\s+accompanying\s+test\b|For this journal-based\b|This is an Open[- ]Access article\b|Creative Commons\b|Author affiliations?\b|Disclosures?(?:\s+of\s+conflicts?)?\b|Conflicts? of interest\b|Funding\s*:|Grant\s+(?:support|number|no\.?)\b|Acknowledgments?\b|Acknowledgements?\b|Author contributions?\b|\d?\s*From the (Department|Division|Section|Center|Institute|School|University|Hospital)\b|\d?\s*(All|Both|Each) authors?\b|\d?\s*(Department|Division|Section|School|Institute) of\b|Address correspondence|Address reprint requests\b|Corresponding author\s*:|Correspondence(?: to)?\s*:|[•·]?\s*(?:E-?mail|Tel|Fax|Phone)\s*:|Supported by\b|Presented at\b|See\s+(?:also|www\.|https?:\/\/)|\/[a-z0-9._/-]+$|An earlier\b.*version of this article|Erratum\b|Corrigendum\b|Online supplemental|Supplemental material|(?:Pictorial Essay|Review Article|Original (?:Research|Article)|Case Report|Special Report|Editorial|(?:Genitourinary|Gastrointestinal|Musculoskeletal|Cardiopulmonary|Pediatric|Breast|Chest|Abdominal|Cardiac|Emergency|Vascular and Interventional|Women's) Imaging|Neuroradiology|Nuclear Medicine|Ultrasonography)$)/i;
 const BACK_HEAD = /^\s*(?:references|bibliography|author\s+affiliations?|affiliations?|disclosures?(?:\s+of\s+conflicts?\s+of\s+interest)?|conflicts?\s+of\s+interest|funding|acknowledgments?|acknowledgements?|grant\s+support|author\s+contributions?|correspondence)\s*:?$/i;
 const BODY_HEAD = /^\s*(?:abstract|introduction|background|methods?|materials?\s+and\s+methods?|results?|discussion|conclusions?)\s*:?$/i;
 const AFFIL_LINE = /^\d{1,2}\s+.*?\b(?:Hospital|University|Institute|Medical\s+Cent(?:er|re)|Health\s+Science|College\s+of\s+Medicine|Clinic|Cancer\s+Cent(?:er|re)|School\s+of\s+Medicine|Research\s+Cent(?:er|re)|Department\s+of|Division\s+of|Faculty\s+of)\b/i;
@@ -2134,7 +2138,7 @@ function flow(lines, starts = [], skipBoxes = [], afterRef = false) {  // starts
   });
   // 저널 표기, DOI, 접수일, 저자와 소속, 약어, 키워드, 참고문헌(References)은 보조 글꼴(.meta)로 표시하고 번역하지 않는다
   const first = lines === P.lines?.[0], ps = [...d.children], cite = ps.map(T).find(t => /^([A-Z][\w'’-]+ [A-Z]{1,3}(, |$))+$/.test(t)), names = cite ? cite.split(', ').map(x => x.split(' ')[0]) : [];
-  const isMeta = t => META.test(t) || AFFIL_LINE.test(t) || isRef(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\d*\b/.test(t) && (t.length < 120 || /[•·]/.test(t)));
+  const isMeta = t => META.test(t) || AFFIL_LINE.test(t) || isRef(t) || /\b10\.\d{4,9}\/\S+/.test(t) || /creativecommons\.org\/licenses|\bCreative Commons\b|\bAll rights reserved\.?$|\b(?:p?ISSN|eISSN)\s*[:.]?\s*\d{4}[–-]\d{3}[\dX]|orcid\.org\/|\bTel\s*:.*\bFax\s*:/i.test(t) || /\([A-Z]\.(?:[A-Z]\.){1,3}(?:,\s*[A-Z]\.(?:[A-Z]\.){1,3})+\)/.test(t) || (/@[a-z0-9.-]+\.[a-z]{2,}/i.test(t) && t.length < 280) || /^(?:See\s+)?(?:https?:\/\/|www\.)\S+\.?$/i.test(t) || (first && /,\s*(?:MD|PhD|DO|MBBCh|MBBS|MSc|MPH|MS|FRCR|FACR|FACS|DPhil|BDS|RN|RT|PA-C)\d*\b/.test(t) && (t.length < 120 || /[•·]/.test(t)));
   const refIdx = !first ? ps.reduce((a, p, idx) => ((isRef(T(p)) || REF_SINGLE.test(T(p))) && a.push(idx), a), []) : [];
   const refTailAt = refIdx.length >= 2 ? refIdx[0] : Infinity;
   const seenMeta = new Set();
@@ -2163,6 +2167,16 @@ function flow(lines, starts = [], skipBoxes = [], afterRef = false) {  // starts
   { let prev = null; for (const p of d.children) { const t = T(p); p.cap = !p.head && !p.meta && (CAP.test(t) || !!prev?.cap && (/^\(/.test(t) || open(prev) && (/^[a-z]/.test(t) || /[a-z,]$/.test(T(prev)) && t.length < 250 && Math.abs(p.xs[0] - prev.xs.at(-1)) < .05 && p.ys[0] - prev.ys.at(-1) < .03 && p.ys[0] > prev.ys.at(-1)))); prev = p; } }
   // 단이 바뀌거나 그림 설명글이 끼어 끊긴 문장은 다음 본문 문단과 잇는다
   for (const p of [...d.children]) { let q; while (p.parentNode && body(p) && open(p) && (q = nextBody(p)) && (/^[a-z]/.test(T(q)) || /-$/.test(T(p)))) { p.textContent = glue(T(p), T(q)); p.ys.push(...q.ys); p.xs.push(...q.xs); q.remove(); } }
+  // 1쪽 왼쪽 단 하단의 교신저자·저작권·Open Access 각주가 본문 중간(1단→2단 사이)을 끊지 않도록 쪽 맨 아래로 보낸다
+  if (first) {
+    let seenBody = false;
+    const footMeta = [];
+    for (const p of [...d.children]) {
+      if (body(p)) seenBody = true;
+      else if (seenBody && p.meta) footMeta.push(p);
+    }
+    footMeta.forEach(p => d.append(p));
+  }
   // 초록의 OBJECTIVE, RESULTS, CONCLUSION 같은 소제목마다 문단을 나누고 굵게
   for (const p of [...d.children]) { if (p.head || p.meta) continue; const parts = p.textContent.split(LABEL); if (parts.length < 2) continue;
     const out = parts[0].trim() ? [Object.assign(el('p', 0, parts[0].trim()), { ys: p.ys, xs: p.xs })] : [];
@@ -2197,12 +2211,16 @@ const needsKo = (x, have) => {
   if (/^(?:[A-Z][\w'’.-]+(?:\s+[A-Z]\.?)?\s+[A-Z][\w'’.-]+(?:,\s*(?:MD|PhD|DO|MBBS|MSc|MPH|FACR|FRCR)\d*)?(?:\s*[•·,]\s*)?)+$/.test(x.trim())) return false;
   return true;
 };
-const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순서대로 자연스러운 한국어 논문 표현으로 번역해 같은 길이의 배열 ko로 돌려준다.
+const KO_PROMPT = `아래 JSON 배열의 각 영어 의학 논문 조각을 순서대로 실제 한국 의료진(전공의·전문의)이 읽는 자연스러운 한국어+영어 의학 용어 혼용체로 번역해 같은 길이의 배열 ko로 돌려준다.
 규칙:
 1. 문장은 '~이다' 체로, 표 항목·명사구·제목은 억지로 '~이다'를 붙이지 말고 자연스러운 한국어 명사구로 번역한다.
-2. 절대 영어 원문을 그대로 복사하거나 영어 끝에 '이다.'만 붙여 반환하지 않는다(예: "Iatrogenic injury (complication of surgery)이다." 금지 → "수술 합병증에 의한 의인성 손상(iatrogenic injury)").
-3. Figure/Table 캡션과 명사구 제목도 반드시 자연스러운 한국어로 번역한다.
-4. 꼭 필요한 핵심 의학 용어만 영어로 남기거나 괄호로 병기하고, 수식어·동사·전치사·일반 의학 표현(injury, complication, surgery, therapy, ruptured, condition, lesion, extending, shows, arrow, white, anterior 등)은 모두 한국어로 번역한다.
+2. 의학 용어 취사선택 원칙(매우 중요):
+   - 한국 의료진이 일상적으로 한국어로 쓰는 기본 장기명(위, 간, 폐, 식도, 비장, 췌장, 신장, 담낭, 심장, 대장, 소장, 림프절, 혈관)과 일반 임상어(수술, 환자, 사망률, 생존율, 합병증, 출혈, 감염, 재발, 진단, 치료, 외상)는 자연스럽게 한국어로 쓴다.
+   - 반대로 요즘 임상에서 한국어 한자어로 거의 안 쓰는 세부 해부학·수술/문합/절제술명·영상 소견·생리/병리 용어·검사 약어는 억지로 한국어 번역하지 말고 원문 영어 그대로 유지한다(예: end-to-end/side-to-side/gastrojejunal anastomosis, lymphadenectomy, lesser/greater omentum, lesser/greater curvature, afferent/efferent loop, isoperistaltic/antiperistaltic, remnant stomach, jejunum, ileum, duodenum, attenuation, hemoperitoneum, extravasation, hematoma, laceration, CT/MDCT/MRI — 단단문합술·측측문합술·위공장문합술·림프절 청파술/곽청술·소망·대망·소만·대만·구심성/원심성 고리·동연동성·역연동성·잔위·감쇠계수·전산화단층촬영 같은 구식 한자 번역 금지).
+   - 좋은 예: "Afferent loop가 있는 greater curvature 좌측에서 efferent loop가 있는 lesser curvature 우측으로 이어지는 gastrojejunal anastomosis는 remnant stomach와 jejunum의 연동 방향이 같기 때문에 isoperistaltic이라고 불린다."
+   - 좋은 예: "MDCT의 기술적 발전으로 수술 후 위에서 예상되는 해부학적 변화와 수술 후 합병증을 정확하게 평가할 수 있게 되었다(7-14)."
+3. 문장 구조·동사·조사·전치사·수식어·일반 어휘(performed, revealed, compared, significantly higher, shows, extending, arrow, white, anterior 등)는 반드시 자연스러운 한국어로 번역하며, 절대 영어 원문을 그대로 복사하거나 끝에 '이다.'만 붙여 반환하지 않는다.
+4. Figure/Table 캡션과 명사구 제목도 동일한 의료진 혼용체로 자연스럽게 번역한다.
 5. 해설을 덧붙이지 않으며 숫자·기호·참고문헌 번호는 유지한다. 오직 순수 저자 이름 목록만 그대로 둔다.\n`;
 function applyKo(d, have) {
   if (!d.isConnected || !Object.keys(have).length) return;
@@ -2214,7 +2232,7 @@ function applyKo(d, have) {
     if (!cs.some(x => validKo(x, have[x]))) continue;
     if (p.querySelector('.ko') && cs.every((x, i) => {
       const k = p.querySelectorAll('.ko')[i]?.textContent || '';
-      const want = validKo(x, have[x]) ? have[x] : '';
+      const want = validKo(x, have[x]) ? english(have[x]) : '';
       return k === want;
     })) continue;
     if (!p.dataset.orig) p.dataset.orig = orig;
@@ -2222,7 +2240,7 @@ function applyKo(d, have) {
     p.replaceChildren(...cs.flatMap((x, i) => {
       const en = el('span', 'en');
       if (!i && lab && x.startsWith(lab)) en.append(el('b', 0, lab), x.slice(lab.length)); else en.textContent = x;
-      const ko = validKo(x, have[x]) ? have[x] : '';
+      const ko = validKo(x, have[x]) ? english(have[x]) : '';
       return [en, el('span', 'ko', ko)];
     }));
   }
