@@ -117,7 +117,7 @@ body>:not(#printSheet),dialog,dialog::backdrop{display:none!important}
 <header><button type="button" id="brand" class="brand" aria-label="처음 화면"><img src="logo.svg" alt="" width="30" height="30"><span>Article Tutor</span></button><select id="pick" aria-label="논문 고르기" hidden></select><button id="add" class="on">＋ 논문 올리기</button><input id="file" type="file" multiple><button id="more">설정</button><button id="talk" hidden>대화 시작</button><button type="button" id="reanalyze" title="그림·표·단락 다시 분석" hidden>다시 분석</button></header>
 <nav id="nav" aria-label="논문 탐색"><div id="tabs"></div><div id="jump"><div id="pager" hidden><button type="button" id="prevPg" aria-label="이전 쪽">◀</button><select id="pagePick" aria-label="쪽 이동"></select><button type="button" id="nextPg" aria-label="다음 쪽">▶</button></div><select id="figPick" aria-label="그림과 표 이동" hidden></select><button type="button" id="exportBtn" title="PDF 인쇄 · Word 저장 · 기록 백업" hidden>내보내기</button></div></nav>
 <main id="stage" tabindex="0"></main><div id="toast" role="status" aria-live="polite"></div><button type="button" id="back" aria-label="닫기" title="닫기" hidden>✕</button><div id="printSheet" aria-hidden="true"></div><dialog id="big"></dialog><dialog id="keyGate"></dialog><dialog id="exportDlg"></dialog>
-<aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 고쳐 쓰기 사용</label><label id="voice"><input type="checkbox"> 음성 대화 사용</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
+<aside><button id="grip" aria-label="설명과 대화 펼치기, 접기"><span></span></button><div id="status" role="status"></div><label id="auto"><input type="checkbox" checked> 드래그하면 바로 설명</label><label id="rewrite"><input type="checkbox"> 원고 교정(고쳐 쓰기) 표시</label><label id="voice"><input type="checkbox"> 음성 대화 표시 (Gemini 키)</label><div id="log"></div><details id="found" hidden><summary>사진</summary><div></div></details>
 <form id="form"><input id="text" aria-label="글로 질문" placeholder="바로 물어보기" autocomplete="off"><button>보내기</button><button type="button" id="now">답해 줘</button></form></aside>
 <script>
 // 맥의 서버(server.py) 없이 열리면 단독 모드(아이폰, 윈도우): 논문과 기록은 이 기기 안에만 저장한다.
@@ -804,47 +804,47 @@ const AI_TABS = [
   {
     id: 'gemini', label: 'Gemini', tag: '무료/유료', kind: 'gemini',
     models: [
-      { id: 'auto', label: '자동 · 토큰 절약 (Flash-Lite 우선 · 무료/유료)', free: true },
-      { id: FAST, label: 'Flash-Lite · 최소 토큰 · 빠름 (무료/유료)', free: true },
-      { id: EXACT, label: 'Flash · 균형 · 그림·표 분석 (무료/유료)', free: true },
-      { id: SMART, label: 'Pro · 고정밀 추론 (유료 권장)', free: false },
+      { id: 'auto', label: '자동 · Flash-Lite 우선', free: true },
+      { id: FAST, label: 'Flash-Lite · 빠름', free: true },
+      { id: EXACT, label: 'Flash · 균형', free: true },
+      { id: SMART, label: 'Pro · 고정밀 (유료 권장)', free: false },
     ],
-    freeNote: '무료 티어(카드 불필요)는 Google 정책상 입력 내용이 서비스 개선·학습 데이터에 기록될 수 있습니다. 미발표 원고·민감 자료는 유료 결제 키를 사용해 주세요.',
-    paidNote: '유료 API 티어는 Google 정책상 입력 내용을 모델 학습에 사용하지 않습니다.',
+    freeNote: '무료 키는 학습에 기록될 수 있습니다. 미발표 원고는 유료 키를 쓰세요.',
+    paidNote: '유료 키 · 입력을 모델 학습에 사용하지 않습니다.',
   },
   {
     id: 'claude', label: 'Claude', tag: '유료', kind: 'claude',
     models: [
-      { id: 'claude-opus-5-5', label: 'Claude Opus · 정밀 분석 · 원고 교정 (유료)', free: false },
+      { id: 'claude-opus-5-5', label: 'Claude Opus · 정밀 분석', free: false },
     ],
-    paidNote: '유료 API 전용입니다. Anthropic 정책상 API 입력 내용은 모델 학습에 사용하지 않습니다.',
+    paidNote: '유료 전용 · 입력을 모델 학습에 사용하지 않습니다.',
   },
   {
     id: 'openai', label: 'Codex', tag: '유료', kind: 'openai',
     models: [
-      { id: 'auto', label: '자동 · GPT / Codex 단계별 선택 (유료)', free: false },
-      { id: GPT[FAST], label: 'GPT Fast · 빠름 · 토큰 절약 (유료)', free: false },
-      { id: GPT[EXACT], label: 'GPT Balanced · 균형 (유료)', free: false },
-      { id: GPT[SMART], label: 'Codex / GPT Pro · 고정밀 (유료)', free: false },
+      { id: 'auto', label: '자동 · GPT / Codex', free: false },
+      { id: GPT[FAST], label: 'GPT Fast', free: false },
+      { id: GPT[EXACT], label: 'GPT Balanced', free: false },
+      { id: GPT[SMART], label: 'Codex / GPT Pro', free: false },
     ],
-    paidNote: '유료 API 전용입니다. OpenAI API 정책상 입력 내용은 모델 학습에 사용하지 않습니다.',
+    paidNote: '유료 전용 · 입력을 모델 학습에 사용하지 않습니다.',
   },
   {
     id: 'extra', label: '무료 확장', tag: 'OR·Groq·CF', kind: 'extra',
     models: [
-      { id: 'openrouter:openrouter/free', label: 'OpenRouter · 무료 자동 라우터 (무료 · 비전 · 카드 불필요)', free: true, prov: 'openrouter', model: 'openrouter/free' },
-      { id: 'openrouter:google/gemma-4-31b-it:free', label: 'OpenRouter · Gemma 4 31B (무료 · 비전 · 고성능)', free: true, prov: 'openrouter', model: 'google/gemma-4-31b-it:free' },
-      { id: 'openrouter:google/gemma-4-26b-a4b-it:free', label: 'OpenRouter · Gemma 4 26B 빠름 (무료 · 비전)', free: true, prov: 'openrouter', model: 'google/gemma-4-26b-a4b-it:free' },
-      { id: 'openrouter:nvidia/nemotron-3.5-super-vl:free', label: 'OpenRouter · Nemotron 3.5 VL (무료 · 비전 · 1M)', free: true, prov: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl:free' },
-      { id: 'groq:openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B (무료 · 고성능 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-120b' },
-      { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료 · 초고속 · 텍스트)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
-      { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료 · 한국어 · 텍스트)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
-      { id: 'worker:' + FAST, label: '무료 Gemini 프록시 · Worker (무료 · 키 0개)', free: true, prov: 'worker', model: FAST },
-      { id: 'worker:@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'Cloudflare AI · Mistral Small 3.1 빠름 (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/mistralai/mistral-small-3.1-24b-instruct' },
-      { id: 'worker:@cf/google/gemma-3-12b-it', label: 'Cloudflare AI · Gemma 3 12B (무료 · 비전 · 키 0개)', free: false, prov: 'worker', model: '@cf/google/gemma-3-12b-it' },
+      { id: 'openrouter:openrouter/free', label: 'OpenRouter · 자동 무료 (비전)', free: true, prov: 'openrouter', model: 'openrouter/free' },
+      { id: 'openrouter:google/gemma-4-31b-it:free', label: 'OpenRouter · Gemma 4 31B (무료)', free: true, prov: 'openrouter', model: 'google/gemma-4-31b-it:free' },
+      { id: 'openrouter:google/gemma-4-26b-a4b-it:free', label: 'OpenRouter · Gemma 4 26B (무료)', free: true, prov: 'openrouter', model: 'google/gemma-4-26b-a4b-it:free' },
+      { id: 'openrouter:nvidia/nemotron-3.5-super-vl:free', label: 'OpenRouter · Nemotron 3.5 VL (무료)', free: true, prov: 'openrouter', model: 'nvidia/nemotron-3.5-super-vl:free' },
+      { id: 'groq:openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B (무료)', free: true, prov: 'groq', model: 'openai/gpt-oss-120b' },
+      { id: 'groq:openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B (무료)', free: true, prov: 'groq', model: 'openai/gpt-oss-20b' },
+      { id: 'groq:qwen/qwen3-32b', label: 'Groq · Qwen3 32B (무료)', free: true, prov: 'groq', model: 'qwen/qwen3-32b' },
+      { id: 'worker:' + FAST, label: 'Worker · 무료 Gemini', free: true, prov: 'worker', model: FAST },
+      { id: 'worker:@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'Cloudflare · Mistral Small 3.1 (무료)', free: false, prov: 'worker', model: '@cf/mistralai/mistral-small-3.1-24b-instruct' },
+      { id: 'worker:@cf/google/gemma-3-12b-it', label: 'Cloudflare · Gemma 3 12B (무료)', free: false, prov: 'worker', model: '@cf/google/gemma-3-12b-it' },
     ],
-    freeNote: '무료 티어(OpenRouter :free · Groq · Gemini 무료 프록시)는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI(Zero Data Retention)를 권장합니다.',
-    paidNote: 'Cloudflare Workers AI(일 10,000 Neurons 무료, 외부 API 키 불필요)는 Zero Data Retention 정책으로 입력을 학습에 쓰지 않습니다.',
+    freeNote: '무료 키는 학습에 기록될 수 있습니다. 미발표 원고는 유료 키 또는 Cloudflare AI를 쓰세요.',
+    paidNote: 'Cloudflare AI · 일 10,000 Neurons 무료 · 학습 미사용',
   },
 ];
 const savedKeys = () => Object.keys(KEYS).filter(k => localStorage[k + 'Key']);
@@ -867,8 +867,8 @@ function requireApiForUpload(files, onProceed) {
   const render = () => {
     dlg.replaceChildren();
     const x = button('✕', () => dlg.close()); x.className = 'kg-x'; x.type = 'button'; x.setAttribute('aria-label', '닫기');
-    const title = el('h3', 0, '내 논문 분석은 AI API 키 연결이 필요합니다');
-    const desc = el('p', 'kg-desc', '샘플 논문과 의학 사진 검색은 무료로 바로 볼 수 있습니다. 본인 PDF·Word 논문을 번역·해설하려면 무료 Gemini·OpenRouter(카드 불필요) 등 AI API 키를 먼저 연결해 주세요. 키는 이 기기 브라우저에만 저장됩니다.');
+    const title = el('h3', 0, 'AI API 키 연결');
+    const desc = el('p', 'kg-desc', '내 논문 분석에 필요합니다. 키는 이 기기에만 저장됩니다.');
     const pills = el('div', 'ai-tabs');
     for (const [id, label, tag] of kinds) {
       const b = el('button', 'ai-tab' + (id === kind ? ' on' : ''));
@@ -877,21 +877,21 @@ function requireApiForUpload(files, onProceed) {
       pills.append(b);
     }
     const [label, , url] = KEYS[kind];
-    const form = el('form'), inp = el('input'), go = el('button', 'on', '연결 확인 후 시작'), msg = el('p', 'kind');
+    const form = el('form'), inp = el('input'), go = el('button', 'on', '연결 후 시작'), msg = el('p', 'kind');
     inp.type = 'password'; inp.placeholder = label + ' API 키 붙여넣기'; inp.setAttribute('aria-label', label + ' API 키'); inp.autocomplete = 'off';
     msg.setAttribute('role', 'status');
     form.append(inp, go);
     const links = el('div', 'row');
-    links.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter, 카드 불필요) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
+    links.append(outside(kind === 'gemini' ? '키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter) ↗' : kind === 'groq' ? '무료 키 발급 (Groq) ↗' : label + ' 키 발급 ↗', url));
     const privacy = el('p', 'tier-note ' + (kind === 'gemini' || kind === 'groq' || kind === 'openrouter' ? 'free' : 'paid'),
-      kind === 'gemini' ? '무료 키는 Google 정책상 입력이 학습에 기록될 수 있습니다. 미발표 원고는 유료 키를 권장합니다.'
-        : (kind === 'groq' || kind === 'openrouter') ? `${label} 무료 키는 제공사 정책상 입력이 데이터·학습에 기록될 수 있습니다.`
-        : '유료 API 전용이며 제공사 정책상 입력을 모델 학습에 사용하지 않습니다.');
+      kind === 'gemini' ? '무료 키는 학습 기록 가능 · 미발표 원고는 유료 키 권장'
+        : (kind === 'groq' || kind === 'openrouter') ? '무료 키는 학습 기록 가능 · 카드 불필요'
+        : '유료 전용 · 학습 미사용');
     form.onsubmit = async e => {
       e.preventDefault();
       const v = inp.value.trim();
       if (!v) { msg.textContent = label + ' API 키를 붙여넣어 주세요.'; inp.focus(); return; }
-      go.disabled = true; msg.textContent = label + ' API 연결을 확인하는 중…';
+      go.disabled = true; msg.textContent = label + ' 연결 확인 중…';
       try {
         await saveKey(v, kind);
         if (files?.length) {
@@ -900,8 +900,8 @@ function requireApiForUpload(files, onProceed) {
         } else {
           dlg.replaceChildren();
           const x2 = button('✕', () => dlg.close()); x2.className = 'kg-x'; x2.type = 'button'; x2.setAttribute('aria-label', '닫기');
-          const okBox = el('div', 'kg-ok', `✓ ${label} API 연결이 확인되었습니다! 이제 PDF · Word 논문을 올릴 수 있습니다.`);
-          const startBtn = el('button', 'on', 'PDF · Word 파일 고르고 시작 →');
+          const okBox = el('div', 'kg-ok', `✓ ${label} 연결 완료`);
+          const startBtn = el('button', 'on', '파일 선택 →');
           startBtn.type = 'button'; startBtn.style.width = '100%';
           startBtn.onclick = () => { dlg.close(); onProceed(); };
           dlg.append(x2, el('h3', 0, 'API 연결 완료'), okBox, startBtn);
@@ -991,18 +991,16 @@ function keyForm(kind, onChanged) {
   row.onsubmit = async e => { e.preventDefault(); const v = k.value.trim(); if (!v) return; note.textContent = '키를 확인하는 중…'; try { await saveKey(v, kind); k.value = ''; note.textContent = '저장했습니다.'; onChanged?.(); } catch (x) { note.textContent = '저장하지 못했습니다: ' + x.message; } };
   row.append(k, save);
   const actions = el('div', 'row');
-  actions.append(outside(kind === 'gemini' ? '무료 키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter, 카드 불필요) ↗' : kind === 'groq' ? '무료 키 발급 (Groq, 카드 불필요) ↗' : label + ' 키 발급 ↗', url));
+  actions.append(outside(kind === 'gemini' ? '키 발급 (Google AI Studio) ↗' : kind === 'openrouter' ? '무료 키 발급 (OpenRouter) ↗' : kind === 'groq' ? '무료 키 발급 (Groq) ↗' : label + ' 키 발급 ↗', url));
   if (SOLO && localStorage[kind + 'Key']) actions.append(button('키 지우기', () => { localStorage.removeItem(kind + 'Key'); if (localStorage.aiProvider === kind) localStorage.removeItem('aiProvider'); onChanged?.(); }));
-  box.append(h, row, actions);
-  if (kind === 'gemini' && SOLO && !localStorage.geminiKey) box.append(el('p', 'kind', 'Google 로그인 → Create API key → 위에 붙여넣기 (무료 티어·유료 키 모두 지원)'));
-  box.append(note);
+  box.append(h, row, actions, note);
   return box;
 }
 function workerForm(onChanged) {
-  const box = el('div', 'key-item'), cur = imageProxy(), h = el('h3', 0, '무료 Cloudflare Worker 주소');
+  const box = el('div', 'key-item'), cur = imageProxy(), h = el('h3', 0, 'Cloudflare Worker');
   if (cur) h.append(el('span', 'badge ok', '연결됨'));
   const inp = el('input'), save = el('button', 'on', '연결'), note = el('p', 'kind'), row = el('form');
-  inp.type = 'url'; inp.value = localStorage.getItem('image_proxy_url') || ''; inp.placeholder = IMAGE_PROXY_URL ? '기본 무료 서버 연결됨 (직접 변경 시 입력)' : 'https://article-tutor-images.<계정>.workers.dev'; inp.setAttribute('aria-label', 'Cloudflare Worker 주소'); note.setAttribute('role', 'status');
+  inp.type = 'url'; inp.value = localStorage.getItem('image_proxy_url') || ''; inp.placeholder = IMAGE_PROXY_URL ? '기본 서버 연결됨 (변경 시 입력)' : 'https://article-tutor-images.<계정>.workers.dev'; inp.setAttribute('aria-label', 'Cloudflare Worker 주소'); note.setAttribute('role', 'status');
   row.onsubmit = async e => {
     e.preventDefault();
     const v = inp.value.trim().replace(/\/+$/, '');
@@ -1014,18 +1012,18 @@ function workerForm(onChanged) {
       if (!r.ok) throw Error('HTTP ' + r.status);
       localStorage.setItem('image_proxy_url', v);
       localStorage.aiProvider = 'worker';
-      note.textContent = '연결했습니다. (무료 의학 이미지 검색 + 무료 AI 함께 활성화)';
+      note.textContent = '연결했습니다.';
       onChanged?.();
     } catch (x) { note.textContent = '연결하지 못했습니다: ' + x.message; }
   };
   row.append(inp, save);
   const actions = el('div', 'row');
   actions.append(
-    outside('직접 배포 가이드 ↗', 'https://github.com/swtonyk-ui/article-tutor/tree/main/image-worker#readme'),
+    outside('배포 가이드 ↗', 'https://github.com/swtonyk-ui/article-tutor/tree/main/image-worker#readme'),
     outside('Cloudflare Workers ↗', 'https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/deploy-to-workers'),
   );
   if (localStorage.getItem('image_proxy_url')) actions.append(button('연결 해제', () => { localStorage.removeItem('image_proxy_url'); if (localStorage.aiProvider === 'worker') localStorage.removeItem('aiProvider'); onChanged?.(); }));
-  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '기본 무료 서버는 샘플 체험 AI와 고화질 의학 사진 검색(영어 검색어만 전송)을 담당합니다. 내 논문의 AI 해설·번역은 항상 본인 API 키로 직통 처리됩니다.' : '이미지 검색과 무료 Gemini/CF AI를 함께 처리합니다.'), note);
+  box.append(h, row, actions, el('p', 'kind', IMAGE_PROXY_URL ? '샘플 체험 AI · 의학 사진 검색용 (내 논문은 본인 API 직통)' : '이미지 검색 · 무료 AI 중계'), note);
   return box;
 }
 let lastAiTab = '';
@@ -1046,9 +1044,9 @@ function apiKeyCard(onChanged) {
   const tabBtns = new Map();
   const syncBadge = () => {
     const act = activeProvider();
-    badge.textContent = !SOLO ? '맥 서버 연결'
-      : !hasPersonalKey() ? (imageProxy() ? '샘플·사진 무료 · 내 논문 키 필요' : '연결 필요')
-      : (act === 'worker' ? '무료 Worker AI' : (KEYS[act]?.[0] || act)) + ' 사용 중';
+    badge.textContent = !SOLO ? '맥 서버'
+      : !hasPersonalKey() ? '키 필요'
+      : (act === 'worker' ? 'Worker AI' : (KEYS[act]?.[0] || act)) + ' 연결됨';
     badge.className = 'badge' + (hasPersonalKey() ? ' ok' : '');
     for (const t of AI_TABS) {
       const b = tabBtns.get(t.id);
@@ -1137,15 +1135,15 @@ function apiKeyCard(onChanged) {
   syncTab();
   card.append(tabsBar, body);
   card.append(el('p', 'privacy-note', SOLO
-    ? '보안: 서버·DB 없이 API 키와 논문은 이 기기 브라우저에만 저장됩니다. 무료 티어는 제공사 정책상 입력이 데이터·학습에 기록될 수 있으므로 미발표 원고는 유료 키를 권장합니다.'
-    : '키는 이 맥의 API키.txt, Claude키.txt, OpenAI키.txt에만 저장됩니다.'));
+    ? '키와 논문은 이 기기 브라우저에만 저장됩니다.'
+    : '키는 이 맥 폴더의 텍스트 파일에만 저장됩니다.'));
   return card;
 }
 function samplePaperCard() {
   const bar = el('div', 'sample-card'), info = el('div', 's-info');
-  const sub = el('span', 0, '췌장암 CT 리뷰 · CC BY 4.0 · 무료');
-  info.append(el('strong', 0, '샘플 체험하기'), sub);
-  const btn = el('button', 'on', '열기 →');
+  const sub = el('span', 0, '췌장암 CT 리뷰 · 무료');
+  info.append(el('strong', 0, '샘플 논문'), sub);
+  const btn = el('button', 'on', '열기');
   btn.type = 'button';
   btn.onclick = () => openSample(m => { if (m) sub.textContent = m; });
   bar.append(info, btn);
@@ -1153,8 +1151,8 @@ function samplePaperCard() {
 }
 function uploadCard(onDone) {
   const card = el('section', 'card'), drop = el('div', 'dropzone'), said = el('p', 'kind');
-  const btn = el('button', 'on', '＋ PDF · Word(docx) 파일 고르기'); btn.type = 'button';
-  drop.append(btn, el('p', 0, '또는 여기로 논문·강의록 파일을 끌어다 놓으세요 (PDF, Word, 백업 JSON)'));
+  const btn = el('button', 'on', '＋ 파일 선택'); btn.type = 'button';
+  drop.append(btn, el('p', 0, 'PDF · Word(.docx) · 백업(.json) 드래그 가능'));
   const run = files => { if (!files?.length) return; requireApiForUpload(files, () => (SOLO ? importFiles(files, m => { said.textContent = m; }) : upload(files)).then(onDone)); };
   drop.onclick = () => requireApiForUpload(null, openPicker);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
@@ -1168,7 +1166,7 @@ function uploadCard(onDone) {
 function paperListCard(papers, onRemoved) {
   if (!papers.length) return null;
   const card = el('section', 'card'), list = el('div', 'paper-list');
-  card.append(el('h2', 0, `이 기기에 저장된 논문 (${papers.length})`));
+  card.append(el('h2', 0, `저장된 논문 (${papers.length})`));
   for (const name of papers) {
     const row = el('div', 'paper-item'), openBtn = el('button', 'open', name);
     openBtn.onclick = () => { $('pick').value = name; open_(name); };
@@ -1193,7 +1191,7 @@ function paperListCard(papers, onRemoved) {
 function localDownloadCard() {
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return null;
   const bar = el('div', 'sample-card'), info = el('div', 's-info');
-  info.append(el('strong', 0, '내 PC 단독 실행 버전 (Windows · Mac)'), el('span', 0, '외부 도메인·중계 서버 0% · 압축 해제 후 바로 실행 (~0.7MB)'));
+  info.append(el('strong', 0, 'PC 오프라인 버전 (Windows · Mac)'), el('span', 0, '압축 해제 후 바로 실행 (~0.7MB)'));
   const a = el('a', 0, 'ZIP 받기 ↓');
   a.href = './downloads/ArticleTutor-Local.zip';
   a.download = 'ArticleTutor-Local.zip';
@@ -1210,7 +1208,7 @@ async function welcome(keepScroll = false) {
   const papers = await syncPick();
   const wrap = el('div', 'welcome'), hero = el('div', 'hero');
   const logo = el('img'); logo.src = 'logo.svg'; logo.alt = '';
-  hero.append(logo, el('h1', 0, 'Article Tutor'), el('p', 0, '의학 논문과 강의록을 원문·번역·해설로 읽고, 모르는 표현은 드래그와 질문으로 바로 확인하세요.'));
+  hero.append(logo, el('h1', 0, 'Article Tutor'), el('p', 0, '의학 논문·강의록 번역 및 드래그 해설'));
   wrap.append(hero, samplePaperCard());
   if (SOLO && !hasKey()) {
     wrap.append(apiKeyCard(() => welcome(true)), uploadCard());
@@ -1239,22 +1237,17 @@ async function setup(keepScroll = false) {
   titleRow.style.marginBottom = '14px';
   const h = el('h2', 0, '설정'); h.style.margin = '0';
   titleRow.append(h);
-  if (P) titleRow.append(button('← 논문으로 돌아가기', goBack));
+  if (P) titleRow.append(button('← 논문으로', goBack));
   else titleRow.append(button('← 처음 화면', () => welcome()));
   d.append(titleRow);
   const viewCard = el('section', 'card');
-  viewCard.append(el('h2', 0, '보기 · 기능'), autoLabel, rewriteLabel,
-    el('p', 'check-desc', '체크했을 때만 드래그 설명 창에 "고쳐 쓰기" 버튼이 표시되고 질문에서 원고 교정 기능이 켜집니다.'),
-    voiceLabel,
-    el('p', 'check-desc', '체크하면 논문을 읽을 때 상단에 "대화 시작" 버튼이 표시됩니다. (Gemini API 키 필요)'));
+  viewCard.append(el('h2', 0, '기능'), autoLabel, rewriteLabel, voiceLabel);
   d.append(viewCard, apiKeyCard(() => setup(true)));
   if (P) {
     const card = el('section', 'card'), outNote = el('p', 'kind'), outBtns = el('div', 'row');
     outNote.setAttribute('role', 'status');
     const koCount = P.pages ? countTranslatedPages() : 0;
-    const outDesc = P.pages
-      ? `논문 원문·한글 해석·Figure·Table만 정리해 인쇄하거나 Word로 저장합니다. 안 된 쪽이 있으면 저장 시 자동으로 끝까지 번역한 뒤 내보냅니다. (현재 완료: ${koCount} / ${P.pages}쪽)`
-      : '논문 원문·한글 해석·Figure·Table만 깔끔하게 정리해 인쇄하거나 Word로 저장합니다.';
+    const outDesc = P.pages ? `번역 완료 ${koCount} / ${P.pages}쪽 · 미번역 쪽은 자동 번역 후 내보냅니다.` : '';
     const prBtn = button('인쇄 / PDF 저장', async () => { prBtn.disabled = true; wdBtn.disabled = true; try { await printTranslated(outNote); } finally { prBtn.disabled = false; wdBtn.disabled = false; } });
     const wdBtn = button('Word(.doc) 저장', async () => { prBtn.disabled = true; wdBtn.disabled = true; try { await exportWordDoc(outNote); } finally { prBtn.disabled = false; wdBtn.disabled = false; } });
     outBtns.append(prBtn, wdBtn);
@@ -1272,14 +1265,13 @@ async function setup(keepScroll = false) {
     const hr = el('hr'); hr.style.cssText = 'border:0;border-top:1px solid #ecece8;margin:16px 0 12px';
     const n = notesOf(P.title).length, said = el('p', 'kind'), f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.hidden = true;
     f.onchange = async () => { try { const m = JSON.parse(await f.files[0].text()); if (m.app !== 'Article Tutor 기록') throw Error('기록 파일이 아닙니다'); restoreMemory(m, P.title); said.textContent = `불러왔습니다. 기록 ${notesOf(P.title).length}개.`; asked = new Map(notesOf(P.title).filter(n => n.key).map(n => [n.key, { text: n.a, fix: n.fix, why: n.why, saved: 1 }])); } catch (e) { said.textContent = '불러오지 못했습니다: ' + e.message; } };
-    const subH = el('h3', 0, '학습 기록 백업 (.json)'); subH.style.cssText = 'font-size:14.5px;margin:0 0 6px';
+    const subH = el('h3', 0, `학습 기록 (${n})`); subH.style.cssText = 'font-size:14.5px;margin:0 0 8px';
     const recBtns = el('div', 'row');
     recBtns.append(button('기록 보기', () => showNotes()), button('기록 백업(.json)', () => download(memoryOf(P.title), P.title + ' 기록.json')), button('백업 불러오기', () => f.click()));
     card.append(
-      el('h2', 0, '해석본 인쇄 · 내보내기'),
-      el('p', 'kind', outDesc), outBtns, outNote,
+      el('h2', 0, '해석본 내보내기'),
+      ...(outDesc ? [el('p', 'kind', outDesc)] : []), outBtns, outNote,
       hr, subH,
-      el('p', 'kind', `이 ${modeWord()}에서 받은 드래그 설명·질문 기록 ${n}개를 확인하거나 백업 파일(.json)로 옮길 수 있습니다.`),
       recBtns, f, said
     );
     d.append(card);
@@ -1598,9 +1590,7 @@ function openExportDialog() {
     dlg.replaceChildren();
     const x = button('✕', () => dlg.close()); x.className = 'kg-x'; x.type = 'button'; x.setAttribute('aria-label', '닫기');
     const koCount = P.pages ? countTranslatedPages() : 0;
-    const desc = el('p', 'kg-desc', P.pages
-      ? `원문·한글 해석·Figure·Table만 깔끔하게 정리합니다. 안 된 쪽이 있으면 내보낼 때 자동으로 끝까지 번역합니다. (현재 번역 완료: ${koCount} / ${P.pages}쪽)`
-      : '원문·한글 해석·Figure·Table만 깔끔하게 정리해 인쇄하거나 Word로 저장합니다.');
+    const desc = P.pages ? el('p', 'kg-desc', `번역 완료 ${koCount} / ${P.pages}쪽 · 미번역 쪽은 자동 번역 후 내보냅니다.`) : null;
     const note = el('p', 'kind'); note.setAttribute('role', 'status');
     const grid = el('div', 'ex-grid');
     const prBtn = el('button', 'on', '인쇄 / PDF 저장'); prBtn.type = 'button';
@@ -1609,7 +1599,7 @@ function openExportDialog() {
     prBtn.onclick = async () => { setBusy(true); try { await printTranslated(note); } finally { setBusy(false); } };
     wdBtn.onclick = async () => { setBusy(true); try { await exportWordDoc(note); } finally { setBusy(false); } };
     grid.append(prBtn, wdBtn);
-    dlg.append(x, el('h3', 0, '해석본 내보내기'), desc, grid);
+    dlg.append(x, el('h3', 0, '해석본 내보내기'), ...(desc ? [desc] : []), grid);
     if (P.pages && !P.sample && koCount < P.pages && hasPersonalKey()) {
       const trBtn = button(`전체 쪽 미리 번역 (${koCount}/${P.pages})`, async () => {
         trBtn.disabled = true; setBusy(true);
